@@ -84,12 +84,15 @@ function buildScene(){
  faces.push(...boxFaces(0,.08,-2.05,2.4,.025,.07,'#f5c45c'));
  // side wall decorative panels
  for(let x of [-9.78,9.78])for(let z of [-5,5])faces.push(...boxFaces(x,3,z, .08,1.35,2.1,'#667da4'));
- // arcade cabinets
- for(let x of [-7,-4,4,7]){
-  faces.push(...boxFaces(x,1.15,-6.8,1.25,2.3,.85,'#7545a5'));
-  faces.push(...boxFaces(x,1.45,-6.32,.92,.82,.08,'#17243d'));
-  faces.push(...boxFaces(x,1.9,-6.25,.45,.12,.1,'#ffce66'));
-  faces.push(...boxFaces(x, .12,-6.8,1.35,.2,.95,'#35274d'));
+ // четыре отдельные игровые станции с разными корпусами и экранами
+ const cabinetColors=['#8152bd','#287eaa','#328d72','#b66c43'];
+ for(let i=0;i<4;i++){const x=[-7,-4,4,7][i],c=cabinetColors[i];
+  faces.push(...boxFaces(x,1.15,-6.8,1.25,2.3,.85,c));
+  faces.push(...boxFaces(x,1.45,-6.32,.96,.88,.08,'#17243d'));
+  faces.push(...boxFaces(x,1.45,-6.265,.78,.68,.035,['#d9b8ff','#a9e5ff','#b8f5c9','#ffd29e'][i]));
+  faces.push(...boxFaces(x,1.9,-6.25,.5,.13,.1,'#ffce66'));
+  faces.push(...sphereFaces(x-.25,.92,-6.2,.09,'#f7d36b'),...sphereFaces(x+.12,.92,-6.2,.09,'#f07e82'));
+  faces.push(...boxFaces(x,.12,-6.8,1.35,.2,.95,'#35274d'));
  }
  // sofas and tables
  for(let x of [-6,6]){
@@ -148,7 +151,7 @@ function render(){
   ctx.fillStyle=f.color;ctx.fill();ctx.strokeStyle='#17233b55';ctx.lineWidth=1;ctx.stroke();
  }
  // name labels for visible demo players
- for(const n of [{x:-2.5,z:0,t:'Mia'},{x:2.8,z:-2.8,t:'Max'},{x:4.5,z:3.8,t:'Alex'},...remotePlayers.filter(r=>r.id!==window.lanId).map(r=>({x:r.x||0,z:r.z||0,t:r.name||'Игрок'})),{x:player.x,z:player.z,t:playerName}]){
+ for(const n of [{x:-7,z:-6.05,t:'🎲 КОСТИ'},{x:-4,z:-6.05,t:'⚡ РЕАКЦИЯ'},{x:4,z:-6.05,t:'🧠 ПАМЯТЬ'},{x:7,z:-6.05,t:'🎯 ТИР'},{x:-2.5,z:0,t:'Mia'},{x:2.8,z:-2.8,t:'Max'},{x:4.5,z:3.8,t:'Alex'},...remotePlayers.filter(r=>r.id!==window.lanId).map(r=>({x:r.x||0,z:r.z||0,t:r.name||'Игрок'})),{x:player.x,z:player.z,t:playerName}]){
   const p=project([n.x,2.0+(n.t==='ТЫ'?player.jump:0),n.z]);if(!p)continue;
   ctx.font='bold 12px system-ui';ctx.textAlign='center';const width=ctx.measureText(n.t).width+18;
   ctx.fillStyle='#111b31d9';ctx.beginPath();ctx.roundRect(p[0]-width/2,p[1]-22,width,22,8);ctx.fill();
