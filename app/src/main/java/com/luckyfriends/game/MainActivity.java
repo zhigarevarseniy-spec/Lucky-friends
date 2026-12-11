@@ -96,14 +96,15 @@ public class MainActivity extends Activity {
             if (!running || s == null || s.isClosed()) return;
             try {
                 JSONObject data = new JSONObject();
+                String packetRoom = room == null ? "" : room;
+                if (!activeRoom.equals(packetRoom)) return;
                 data.put("app", "LuckyFriends");
-                data.put("room", activeRoom);
+                data.put("room", packetRoom);
                 data.put("id", deviceId);
                 data.put("name", name == null ? "Игрок" : name);
                 data.put("color", color == null ? "#f2b83f" : color);
                 data.put("x", x); data.put("z", z); data.put("yaw", yaw);
-                data.put("room", room == null ? "" : room);
-                data.put("game", game == null ? "" : game);
+                data.put("game", game == null ? "" : game.substring(0, Math.min(64, game.length())));
                 byte[] bytes = data.toString().getBytes(StandardCharsets.UTF_8);
                 DatagramPacket packet = new DatagramPacket(bytes, bytes.length,
                     InetAddress.getByName("255.255.255.255"), PORT);
