@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10172b"><title>Lucky Friends</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#334b82 0,#182544 45%,#10172b 100%);color:#fff;font-family:system-ui,-apple-system,sans-serif;display:flex;justify-content:center;align-items:center;padding:20px}
+main{width:min(100%,560px);text-align:center}.logo{font-size:clamp(34px,9vw,54px);font-weight:1000;letter-spacing:-2px;text-shadow:0 5px 0 #9c4c22,0 9px 22px #0008}.logo span{color:#ffd76b}.sub{color:#b9c9e8;margin:4px 0 24px}
+.panel{background:linear-gradient(145deg,#26385f,#1a2746);border:1px solid #ffffff24;border-radius:28px;padding:24px;box-shadow:0 18px 50px #0006}
+.players{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}.player{background:#ffffff12;border-radius:16px;padding:10px 16px;color:#dce7ff}.player b{display:block;color:#fff;font-size:20px}
+.dice-area{height:190px;display:flex;align-items:center;justify-content:center;gap:22px;perspective:600px}
+.die{width:94px;height:94px;border-radius:21px;background:linear-gradient(145deg,#fff,#dbe6ff);box-shadow:inset -7px -8px 0 #aab8d5,0 15px 25px #0006;color:#243456;font-size:54px;font-weight:900;display:grid;place-items:center;transform:rotate(-9deg);text-shadow:0 2px #fff}
+.die:nth-child(2){transform:rotate(9deg);background:linear-gradient(145deg,#ffe9a7,#ffbd55);box-shadow:inset -7px -8px 0 #d99539,0 15px 25px #0006}
+.roll{border:0;border-radius:18px;padding:16px 30px;background:linear-gradient(180deg,#ffe17b,#ffad36);color:#492b16;font-size:20px;font-weight:900;box-shadow:0 6px 0 #b96c24,0 12px 25px #0005;width:100%;margin-top:14px}
+.roll:active{transform:translateY(4px);box-shadow:0 2px 0 #b96c24}.roll:disabled{opacity:.7}
+.result{font-size:19px;font-weight:800;min-height:30px;margin:12px}.hint{font-size:13px;color:#9fb0d1;margin-top:18px}
+@keyframes tumble{0%{transform:rotate(-9deg) scale(1)}40%{transform:rotate(190deg) scale(1.13)}100%{transform:rotate(351deg) scale(1)}}
+.rolling .die{animation:tumble .65s ease-in-out}
+</style></head>
+<body><main>
+<div class="logo">LUCKY <span>FRIENDS</span></div><div class="sub">Собирайтесь вместе. Бросайте кубики. Побеждайте!</div>
+<section class="panel">
+<div class="players"><div class="player">Игрок 1<b id="score1">0 ⭐</b></div><div class="player">Игрок 2<b id="score2">0 ⭐</b></div></div>
+<div class="dice-area" id="dice"><div class="die" id="d1">⚄</div><div class="die" id="d2">⚁</div></div>
+<div class="result" id="result">Чей ход? Игрок 1!</div>
+<button class="roll" id="roll">🎲 БРОСИТЬ КУБИКИ</button>
+<div class="hint">Два кубика · Очки виртуальные · Игра без денежных ставок</div>
+</section>
+<div class="hint">Прототип 0.1 · Локальная игра на одном устройстве</div>
+</main>
+<script>
+let scores=[0,0],turn=0,busy=false;
+const faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
+const dice=document.getElementById('dice'),button=document.getElementById('roll');
+button.addEventListener('click',()=>{
+ if(busy)return;busy=true;button.disabled=true;dice.classList.add('rolling');
+ const a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6);
+ let ticks=0;const timer=setInterval(()=>{
+  document.getElementById('d1').textContent=faces[Math.floor(Math.random()*6)];
+  document.getElementById('d2').textContent=faces[Math.floor(Math.random()*6)];
+  if(++ticks>=8){clearInterval(timer);document.getElementById('d1').textContent=faces[a-1];document.getElementById('d2').textContent=faces[b-1];
+   const sum=a+b;scores[turn]+=sum;
+   document.getElementById('score'+(turn+1)).textContent=scores[turn]+' ⭐';
+   document.getElementById('result').textContent='Выпало '+a+' + '+b+' = '+sum+'! Ход игрока '+(turn+1);
+   turn=1-turn;setTimeout(()=>{document.getElementById('result').textContent='Теперь ходит игрок '+(turn+1)+'!';dice.classList.remove('rolling');button.disabled=false;busy=false},900);
+  }
+ },85);
+});
+</script></body></html>
