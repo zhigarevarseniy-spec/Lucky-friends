@@ -95,8 +95,9 @@ function buildScene(){
 }
 const staticFaces=buildScene();
 function project(p){
- const dx=p[0]-player.x,dy=p[1]-1.62,dz=p[2]-player.z;
  const fx=Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=Math.sin(yaw);
+ const camX=player.x-fx*3.5,camZ=player.z-fz*3.5;
+ const dx=p[0]-camX,dy=p[1]-2.35,dz=p[2]-camZ;
  const depth=dx*fx+dz*fz;
  const side=dx*rx+dz*rz;
  if(depth<.12)return null;
