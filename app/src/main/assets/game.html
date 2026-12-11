@@ -53,7 +53,14 @@ function avatar(x,z,color,name,isPlayer,jumpY=0){
  let a=[];const bob=isPlayer&&Math.hypot(moveX,moveY)>.08?Math.abs(Math.sin(walkPhase))*.09:0;const lift=jumpY+bob;
  a.push(...boxFaces(x,.78+lift,z,.52,.9,.34,color));
  a.push(...sphereFaces(x,1.48+lift,z,.31,isPlayer?'#ffe0ae':'#f2c9a6'));
+ // hair cap, eyes and a friendly smile
+ a.push(...sphereFaces(x,1.68+lift,z-.015,.285,isPlayer?'#493326':'#35415a'));
+ a.push(...boxFaces(x-.105,1.51+lift,z-.285,.055,.07,.035,'#263047'),...boxFaces(x+.105,1.51+lift,z-.285,.055,.07,.035,'#263047'));
+ a.push(...boxFaces(x,1.385+lift,z-.292,.09,.025,.025,'#b86d62'));
  a.push(...boxFaces(x-.34,.82+lift,z,.17,.72,.19,color),...boxFaces(x+.34,.82+lift,z,.17,.72,.19,color));
+ // bright shoulder cuffs and shoes
+ a.push(...boxFaces(x-.34,1.12+lift,z,.19,.13,.21,'#f4d28a'),...boxFaces(x+.34,1.12+lift,z,.19,.13,.21,'#f4d28a'));
+ a.push(...boxFaces(x-.14,.055+lift,z-.035,.23,.11,.3,'#e7eaf3'),...boxFaces(x+.14,.055+lift,z-.035,.23,.11,.3,'#e7eaf3'));
  a.push(...boxFaces(x-.14,.18+lift,z,.19,.38,.22,'#27324e'),...boxFaces(x+.14,.18+lift,z,.19,.38,.22,'#27324e'));
  return a;
 }
@@ -69,9 +76,16 @@ function buildScene(){
  faces.push(...boxFaces(0,2.4,-10,20,4.8,.35,'#52668c'));
  faces.push(...boxFaces(-10,2.4,0,.35,4.8,20,'#3f5277'));
  faces.push(...boxFaces(10,2.4,0,.35,4.8,20,'#3f5277'));
- // back wall decoration
- faces.push(...boxFaces(0,3.35,-9.76,5.5,1.25,.12,'#263554'));
- faces.push(...boxFaces(0,3.35,-9.66,4.8,.12,.08,'#f5c45c'));
+ // back wall neon sign and wall panels
+ faces.push(...boxFaces(0,3.35,-9.76,6.1,1.45,.14,'#263554'));
+ faces.push(...boxFaces(0,3.35,-9.65,5.4,.11,.08,'#f5c45c'));
+ faces.push(...boxFaces(-3.05,3.35,-9.62,.08,1.25,.08,'#f5c45c'),...boxFaces(3.05,3.35,-9.62,.08,1.25,.08,'#f5c45c'));
+ // central lounge rug and glowing floor inlay
+ faces.push(...boxFaces(0,.035,0,6.2,.045,5.2,'#53658a'));
+ faces.push(...boxFaces(0,.062,0,5.7,.025,4.7,'#6c7395'));
+ faces.push(...boxFaces(0,.08,-2.05,2.4,.025,.07,'#f5c45c'));
+ // side wall decorative panels
+ for(let x of [-9.78,9.78])for(let z of [-5,5])faces.push(...boxFaces(x,3,z, .08,1.35,2.1,'#667da4'));
  // arcade cabinets
  for(let x of [-7,-4,4,7]){
   faces.push(...boxFaces(x,1.15,-6.8,1.25,2.3,.85,'#7545a5'));
@@ -87,8 +101,19 @@ function buildScene(){
  }
  faces.push(...boxFaces(0,.58,-1.2,2.8,.18,1.8,'#b66d42'));
  faces.push(...boxFaces(0,.28,-1.2, .22,.55,.22,'#6d493e'));
- // columns and lights
+ // columns, hanging lamps and indoor plants
  for(let x of [-9,9])for(let z of [-8,0,8])faces.push(...boxFaces(x,2.1,z,.55,4.2,.55,'#8a9ab8'));
+ for(let x of [-5.8,5.8])for(let z of [-7.8,7.2]){
+  faces.push(...boxFaces(x,.32,z,1.05,.62,1.05,'#b87950'));
+  faces.push(...boxFaces(x,.82,z,.7,.5,.7,'#4e8d75'));
+  faces.push(...sphereFaces(x,1.55,z,.62,'#55a879'));
+  faces.push(...sphereFaces(x-.32,1.38,z-.08,.42,'#6bb987'));
+  faces.push(...sphereFaces(x+.3,1.42,z+.1,.4,'#3f946b'));
+ }
+ for(let x of [-5,0,5]){
+  faces.push(...boxFaces(x,4.55,-4,.8,.08,.8,'#fff0c1'));
+  faces.push(...boxFaces(x,4.42,-4,.42,.14,.42,'#f5c45c'));
+ }
  // standing demo avatars
  faces.push(...avatar(-2.5,0,'#e56d72','Mia',false));
  faces.push(...avatar(2.8,-2.8,'#61a6dc','Max',false));
@@ -163,7 +188,7 @@ document.getElementById('closeCharacter').addEventListener('click',()=>document.
 document.querySelectorAll('.avatar-choice').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.avatar-choice').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');playerColor=b.dataset.color}));
 document.getElementById('saveCharacter').addEventListener('click',()=>{playerName=document.getElementById('playerName').value.trim()||'Игрок';document.getElementById('characterModal').style.display='none';toast.textContent='Персонаж сохранён: '+playerName;toast.style.opacity='1';setTimeout(()=>toast.style.opacity='0',1800)});
 window.lanId='local-'+Math.random().toString(36).slice(2);
-document.getElementById('wifiBtn').addEventListener('click',()=>{const s=document.getElementById('lanStatus');s.style.display='block';if(window.LanBridge){const ok=window.LanBridge.startLan(playerName,playerColor);s.textContent=ok?'Wi‑Fi: поиск игроков в локальной сети…':'Не удалось запустить Wi‑Fi';lanActive=!!ok;}else{s.textContent='Wi‑Fi: требуется обновить приложение';}});
+document.getElementById('wifiBtn').addEventListener('click',()=>{const s=document.getElementById('lanStatus');s.style.display='block';if(window.LanBridge){const ok=window.LanBridge.startLan(playerName,playerColor);s.textContent=ok?'Wi‑Fi: поиск игроков в локальной сети…':'Не удалось запустить Wi‑Fi';lanActive=!!ok;}else{s.textContent='Wi‑Fi: требуется обновить приложение';}document.getElementById('mainMenu').style.display='none';toast.textContent='Поиск друзей в той же Wi‑Fi сети…';toast.style.opacity='1';setTimeout(()=>toast.style.opacity='0',2500)});
 setInterval(()=>{if(lanActive&&window.LanBridge){window.LanBridge.sendState(playerName,playerColor,player.x,player.z,yaw);try{remotePlayers=JSON.parse(window.LanBridge.getPlayers()||'[]')}catch(e){remotePlayers=[]}document.getElementById('lanStatus').textContent='Wi‑Fi: игроков рядом — '+(remotePlayers.length||1);}},250);
 document.getElementById('home').addEventListener('click',()=>{player.x=0;player.z=6;yaw=0;toast.textContent='Ты вернулся в центр лобби';toast.style.opacity='1';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.style.opacity='0',1800)});
 function interact(){const machines=[[-7,-6.8],[-4,-6.8],[4,-6.8],[7,-6.8]];let nearest=machines.some(([x,z])=>Math.hypot(player.x-x,player.z-z)<2.5);if(nearest){toast.textContent='Игровой автомат: скоро здесь появится мини-игра!';}else if(Math.hypot(player.x,player.z+1.2)<2.5){toast.textContent='Зона отдыха Lucky Friends';}else{toast.textContent='Подойди ближе к автомату или столу!';}toast.style.opacity='1';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.style.opacity='0',2200)}
