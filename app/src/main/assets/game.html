@@ -30,7 +30,7 @@
 const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
 const stickArea=document.getElementById('stickArea'),stick=document.getElementById('stick'),toast=document.getElementById('toast');
 let W=0,H=0,dpr=1,yaw=0,moveX=0,moveY=0,dragging=false,lookPointer=null,lastX=0,walkPhase=0,lastLanPacket=0,activeRoom='';
-const player={x:(Math.random()*4-2),z:(4+Math.random()*2),jump:0,jumpV:0};const keys={};let playerColor='#f2b83f',playerName='Игрок',lanActive=false,remotePlayers=[],roomCode='',roomRole='guest',sharedGame='';let walletBalance=1000;const bodyParts={head:true,torso:true,leftArm:true,rightArm:true,leftLeg:true,rightLeg:true};try{{const savedCoins=localStorage.getItem('lf_coins');if(savedCoins!==null)walletBalance=Math.max(0,Number(savedCoins)||0);}const saved=JSON.parse(localStorage.getItem('lf_body')||'{}');Object.keys(bodyParts).forEach(k=>{if(typeof saved[k]==='boolean')bodyParts[k]=saved[k]});}catch(e){}
+const player={x:(Math.random()*2-1),z:(2.2+Math.random()*.6),jump:0,jumpV:0};const keys={};let playerColor='#f2b83f',playerName='Игрок',lanActive=false,remotePlayers=[],roomCode='',roomRole='guest',sharedGame='';let walletBalance=1000;const bodyParts={head:true,torso:true,leftArm:true,rightArm:true,leftLeg:true,rightLeg:true};try{{const savedCoins=localStorage.getItem('lf_coins');if(savedCoins!==null)walletBalance=Math.max(0,Number(savedCoins)||0);}const saved=JSON.parse(localStorage.getItem('lf_body')||'{}');Object.keys(bodyParts).forEach(k=>{if(typeof saved[k]==='boolean')bodyParts[k]=saved[k]});}catch(e){}
 try{playerName=localStorage.getItem('lf_name')||'Игрок';playerColor=localStorage.getItem('lf_color')||'#f2b83f';}catch(e){}
 document.getElementById('playerName').value=playerName;
 document.querySelectorAll('.avatar-choice').forEach(b=>{b.classList.toggle('selected',b.dataset.color===playerColor)});
@@ -329,9 +329,37 @@ function receiveTeamRun(packet){
  }
 }
 setInterval(()=>{if(lanActive&&roomRole==='host'&&teamRunState&&teamRunState.status==='play'&&Date.now()>=teamRunState.end){teamRunState.status='done';publishTeamRun();}},1000);
-function interact(){const machines=[[-7,-6.8],[-4,-6.8],[4,-6.8],[7,-6.8]];let nearest=-1,best=2.5;machines.forEach(([x,z],i)=>{const d=Math.hypot(player.x-x,player.z-z);if(d<best){best=d;nearest=i;}});if(Math.hypot(player.x,player.z+1.2)<2.5){openMarket();return;}if(nearest===0){if(lanActive&&roomRole==='host')startRoomGame();else if(lanActive)toast.textContent='Общую игру в кости запускает ведущий комнаты.';else toast.textContent='Для общей игры в кости создай Wi-Fi-комнату и пригласи друга.';}else if(nearest>=1)openCasinoCatalog();else toast.textContent='Подойди к торговому столу или к одному из четырёх автоматов.';toast.style.opacity='1';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.style.opacity='0',2200)}
+function interact(){
+ const stations=[
+  {x:0,z:-1.2,r:4.8,type:'market',name:'Торговый стол'},
+  {x:-7,z:-6.8,r:5,type:'dice',name:'Стол игры в кости'},
+  {x:-4,z:-6.8,r:5,type:'casino',name:'Казино'},
+  {x:4,z:-6.8,r:5,type:'casino',name:'Игровые автоматы'},
+  {x:7,z:-6.8,r:5,type:'casino',name:'Игровые столы'}
+ ];
+ let nearest=null,best=Infinity;
+ stations.forEach(st=>{const d=Math.hypot(player.x-st.x,player.z-st.z);if(d<best){best=d;nearest=st;}});
+ if(nearest&&best<=nearest.r){
+  if(nearest.type==='market'){openMarket();return;}
+  if(nearest.type==='dice'){
+   if(lanActive&&roomRole==='host')startRoomGame();
+   else if(lanActive)showActionToast('Общую игру в кости запускает ведущий комнаты.');
+   else showActionToast('Для игры в кости создай Wi-Fi-комнату и пригласи друга.');
+   return;
+  }
+  openCasinoCatalog();return;
+ }
+ showActionToast(nearest?'Подойди ближе: '+nearest.name+'. Осталось '+Math.max(0,best-nearest.r+0.2).toFixed(1)+' шага.':'Рядом нет игровых объектов.');
+}
+function showActionToast(message){
+ toast.textContent=message;toast.style.opacity='1';clearTimeout(window.toastTimer);
+ window.toastTimer=setTimeout(()=>toast.style.opacity='0',2600);
+}
 
-document.getElementById('interact').addEventListener('click',interact);
+const interactButton=document.getElementById('interact');let lastInteractInput=0;
+function triggerInteract(e){const now=Date.now();if(now-lastInteractInput<450)return;lastInteractInput=now;if(e)e.preventDefault();interact();}
+interactButton.addEventListener('pointerup',triggerInteract);
+interactButton.addEventListener('click',triggerInteract);
 setTimeout(()=>{toast.style.opacity='0';toast.style.transition='opacity 1s'},4500);
 })();
 </script></body></html>
