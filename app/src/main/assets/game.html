@@ -35,7 +35,7 @@ try{playerName=localStorage.getItem('lf_name')||'Игрок';playerColor=localSt
 document.getElementById('playerName').value=playerName;
 document.querySelectorAll('.avatar-choice').forEach(b=>{b.classList.toggle('selected',b.dataset.color===playerColor)});
 const TAU=Math.PI*2;
-function resize(){dpr=Math.min(devicePixelRatio||1,1.7);W=innerWidth;H=innerHeight;canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
+function resize(){dpr=Math.min(devicePixelRatio||1,1.85);W=innerWidth;H=innerHeight;canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
 addEventListener('resize',resize);resize();
 function boxFaces(x,y,z,sx,sy,sz,color){
  const p=[[x-sx/2,y-sy/2,z-sz/2],[x+sx/2,y-sy/2,z-sz/2],[x+sx/2,y+sy/2,z-sz/2],[x-sx/2,y+sy/2,z-sz/2],[x-sx/2,y-sy/2,z+sz/2],[x+sx/2,y-sy/2,z+sz/2],[x+sx/2,y+sy/2,z+sz/2],[x-sx/2,y+sy/2,z+sz/2]];
@@ -45,7 +45,7 @@ function boxFaces(x,y,z,sx,sy,sz,color){
 }
 function shade(hex,k){let n=parseInt(hex.slice(1),16),r=Math.min(255,((n>>16)&255)*k),g=Math.min(255,((n>>8)&255)*k),b=Math.min(255,(n&255)*k);return 'rgb('+r+','+g+','+b+')'}
 function sphereFaces(x,y,z,r,color){
- const out=[],rings=5,sides=8;
+ const out=[],rings=7,sides=12;
  for(let a=0;a<rings;a++){let lat1=-Math.PI/2+a*Math.PI/rings,lat2=-Math.PI/2+(a+1)*Math.PI/rings;
  for(let b=0;b<sides;b++){let lon1=b*TAU/sides,lon2=(b+1)*TAU/sides;
  const point=(lat,lon)=>[x+r*Math.cos(lat)*Math.cos(lon),y+r*Math.sin(lat),z+r*Math.cos(lat)*Math.sin(lon)];
@@ -142,10 +142,32 @@ function render(){
  all.push(...avatar(player.x,player.z,playerColor,'Ты',true,player.jump));
  remotePlayers.forEach(r=>{if(r.id!==window.lanId)all.push(...avatar(r.x||0,r.z||0,r.color||'#61a6dc',r.name||'Игрок',false,0,r.parts));});
  const projected=all.map(drawFace).filter(Boolean).sort((a,b)=>b.depth-a.depth);
+ // Soft colored light pools and contact shadow add depth without heavy 3D shaders.
+ function groundGlow(x,z,radius,color,alpha){
+  const p=project([x,.025,z]);if(!p)return;
+  const size=Math.max(8,Math.min(190,radius*Math.min(W,H)/p[2]));
+  const g=ctx.createRadialGradient(p[0],p[1],1,p[0],p[1],size);
+  g.addColorStop(0,color.replace('ALPHA',String(alpha)));g.addColorStop(1,color.replace('ALPHA','0'));
+  ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(p[0],p[1],size,size*.38,0,0,TAU);ctx.fill();
+ }
+ [[-7,-6.8,'rgba(172,105,255,ALPHA)'],[-4,-6.8,'rgba(70,190,255,ALPHA)'],[4,-6.8,'rgba(65,235,174,ALPHA)'],[7,-6.8,'rgba(255,157,83,ALPHA)'],[0,-1.2,'rgba(255,195,95,ALPHA)']].forEach(([x,z,c])=>groundGlow(x,z,2.4,c,.22));
+ const shadow=project([player.x,.025,player.z]);
+ if(shadow){ctx.fillStyle='rgba(4,9,22,.34)';ctx.beginPath();ctx.ellipse(shadow[0],shadow[1],Math.max(7,22/shadow[2]),Math.max(3,8/shadow[2]),0,0,TAU);ctx.fill();}
  for(const f of projected){
   ctx.beginPath();ctx.moveTo(f.pts[0][0],f.pts[0][1]);for(let i=1;i<f.pts.length;i++)ctx.lineTo(f.pts[i][0],f.pts[i][1]);ctx.closePath();
   ctx.fillStyle=f.color;ctx.fill();ctx.strokeStyle='#17233b55';ctx.lineWidth=1;ctx.stroke();
  }
+ // Soft bloom on the colored machine displays.
+ for(const [x,z,c] of [[-7,-6.25,'#b98aff'],[-4,-6.25,'#82dfff'],[4,-6.25,'#8effc1'],[7,-6.25,'#ffd08a']]){
+  const p=project([x,1.48,z]);if(!p)continue;
+  const radius=Math.max(5,Math.min(38,48/p[2]));
+  const glow=ctx.createRadialGradient(p[0],p[1],1,p[0],p[1],radius);
+  glow.addColorStop(0,c+'88');glow.addColorStop(1,c+'00');
+  ctx.fillStyle=glow;ctx.beginPath();ctx.arc(p[0],p[1],radius,0,TAU);ctx.fill();
+ }
+ const vignette=ctx.createRadialGradient(W/2,H*.48,Math.min(W,H)*.22,W/2,H*.48,Math.max(W,H)*.72);
+ vignette.addColorStop(0,'rgba(5,10,24,0)');vignette.addColorStop(1,'rgba(5,10,24,.34)');
+ ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
  // Labels are shown only for machines and real connected LAN players.
  for(const n of [{x:-7,z:-6.05,t:'🎲 КОСТИ'},{x:-4,z:-6.05,t:'🎰 КАЗИНО'},{x:4,z:-6.05,t:'🎡 АВТОМАТЫ'},{x:7,z:-6.05,t:'🃏 ИГРОВЫЕ СТОЛЫ'},...remotePlayers.filter(r=>r.id!==window.lanId).map(r=>({x:r.x||0,z:r.z||0,t:r.name||'Игрок'})),{x:player.x,z:player.z,t:playerName}]){
   const p=project([n.x,2.0+(n.t==='ТЫ'?player.jump:0),n.z]);if(!p)continue;
