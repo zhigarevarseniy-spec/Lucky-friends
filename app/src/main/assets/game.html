@@ -159,6 +159,7 @@ function render(){
  }
  requestAnimationFrame(render);
 }
+function isBlocked(x,z){const boxes=[[-7,-6.8,.78,.62],[-4,-6.8,.78,.62],[4,-6.8,.78,.62],[7,-6.8,.78,.62],[0,-1.2,1.52,1.02],[-6,1.3,1.72,.88],[6,1.3,1.72,.88],[-9,-8,.42,.42],[-9,0,.42,.42],[-9,8,.42,.42],[9,-8,.42,.42],[9,0,.42,.42],[9,8,.42,.42]];return boxes.some(([bx,bz,hx,hz])=>Math.abs(x-bx)<hx+.28&&Math.abs(z-bz)<hz+.28);}
 let last=performance.now();
 function update(now){
  const dt=Math.min(.04,(now-last)/1000);last=now;
@@ -169,8 +170,8 @@ function update(now){
  for(const p of remotePlayers){if(p.tx!==undefined){p.x+=(p.tx-p.x)*Math.min(1,dt*9);p.z+=(p.tz-p.z)*Math.min(1,dt*9);}}
  const speed=4.0*dt,fx=Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=Math.sin(yaw);
  if(len>.08)walkPhase+=dt*10;
- player.x+= (rx*x+fx*(-y))*speed;player.z+=(rz*x+fz*(-y))*speed;
- player.x=Math.max(-8.8,Math.min(8.8,player.x));player.z=Math.max(-8.8,Math.min(8.8,player.z));
+ const dx=(rx*x+fx*(-y))*speed,dz=(rz*x+fz*(-y))*speed,nx=Math.max(-8.8,Math.min(8.8,player.x+dx)),nz=Math.max(-8.8,Math.min(8.8,player.z+dz));
+ if(!isBlocked(nx,nz)){player.x=nx;player.z=nz;}else{if(!isBlocked(nx,player.z))player.x=nx;if(!isBlocked(player.x,nz))player.z=nz;}
  player.jump+=player.jumpV*dt;player.jumpV-=15*dt;if(player.jump<0){player.jump=0;player.jumpV=0;}
  requestAnimationFrame(update);
 }
