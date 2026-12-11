@@ -16,9 +16,11 @@
 .right-help{align-self:end;margin:0 0 8px 10px;text-align:right;font-size:11px;line-height:1.5;color:#e5edff;text-shadow:0 2px 5px #000;background:#101a31a8;border:1px solid #ffffff22;border-radius:12px;padding:9px 11px;pointer-events:none}
 .actions{display:flex;gap:10px;justify-content:flex-end;margin-bottom:8px;pointer-events:auto}.action{border:1px solid #ffffff55;border-radius:15px;padding:13px 17px;background:linear-gradient(145deg,#ffe28a,#f3a83c);color:#392514;font-weight:900;font-size:13px;box-shadow:0 5px 14px #0005;touch-action:manipulation}.action:active{transform:translateY(2px)}.action.secondary{background:linear-gradient(145deg,#dceaff,#91b7e9);color:#142440}.right-wrap{display:flex;flex-direction:column;align-items:flex-end}.toast{position:absolute;left:50%;bottom:176px;transform:translateX(-50%);background:#101a31e8;border:1px solid #ffffff35;border-radius:14px;padding:10px 14px;font-size:13px;white-space:nowrap;pointer-events:none}
 @media(min-width:700px){.controls{padding:22px 34px 28px}.stick-area{width:158px;height:158px}.stick{left:50px;top:50px}.right-help{font-size:13px}}
+
+#mainMenu{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#10172beF,#172747d9);backdrop-filter:blur(8px)}.menu-card{width:min(520px,94vw);padding:28px;border:1px solid #ffffff35;border-radius:26px;background:linear-gradient(145deg,#24375bF2,#111b33F2);box-shadow:0 24px 80px #0009;text-align:center}.menu-logo{font-size:clamp(34px,9vw,54px);font-weight:1000;letter-spacing:-2px}.menu-logo span{color:#ffd36b}.menu-sub{color:#c6d5f1;margin:4px 0 24px}.menu-btn{display:block;width:100%;margin:10px 0;padding:15px;border:1px solid #ffffff40;border-radius:15px;background:linear-gradient(145deg,#ffe28a,#f3a83c);color:#392514;font-size:15px;font-weight:900}.menu-btn.alt{background:linear-gradient(145deg,#dceaff,#91b7e9);color:#142440}.menu-note{font-size:11px;color:#aebfdf;margin-top:16px;line-height:1.5}.modal{position:absolute;inset:0;z-index:25;display:none;align-items:center;justify-content:center;padding:20px;background:#071020d9}.modal-card{width:min(420px,94vw);padding:24px;border:1px solid #ffffff35;border-radius:22px;background:#1a2947;text-align:center}.avatar-options{display:flex;justify-content:center;gap:12px;margin:20px 0}.avatar-choice{width:64px;height:64px;border:3px solid #ffffff44;border-radius:18px;font-size:28px}.avatar-choice.selected{border-color:#ffd36b;box-shadow:0 0 0 3px #ffd36b44}.name-input{width:100%;padding:13px;border-radius:12px;border:1px solid #ffffff44;background:#0d1830;color:white;font-size:16px}.lan-status{position:absolute;top:112px;left:16px;padding:8px 11px;background:#101a31d9;border:1px solid #ffffff30;border-radius:12px;font-size:11px;color:#b9d5ff;pointer-events:none}
 </style></head>
 <body>
-<canvas id="scene" aria-label="Трёхмерное лобби Lucky Friends"></canvas>
+<div id="mainMenu"><div class="menu-card"><div class="menu-logo">LUCKY <span>FRIENDS</span></div><div class="menu-sub">Собирай друзей. Играй вместе. Удача рядом.</div><button class="menu-btn" id="playBtn">▶ ИГРАТЬ</button><button class="menu-btn alt" id="characterBtn">☺ ВЫБРАТЬ ПЕРСОНАЖА</button><button class="menu-btn alt" id="wifiBtn">⌁ ИГРАТЬ ПО WI‑FI</button><div class="menu-note">Пока доступно тестовое лобби и ранняя проверка локальной сети.<br>Виртуальные монеты · Без реальных ставок</div></div></div><div class="modal" id="characterModal"><div class="modal-card"><h2>Выбери персонажа</h2><p style="color:#c6d5f1">Выбери цвет своего героя</p><div class="avatar-options"><button class="avatar-choice selected" data-color="#f2b83f">🟡</button><button class="avatar-choice" data-color="#61a6dc">🔵</button><button class="avatar-choice" data-color="#e56d72">🔴</button><button class="avatar-choice" data-color="#9b79d5">🟣</button><button class="avatar-choice" data-color="#61b987">🟢</button></div><input class="name-input" id="playerName" maxlength="14" placeholder="Твоё имя" value="Игрок"><button class="menu-btn" id="saveCharacter">СОХРАНИТЬ</button><button class="menu-btn alt" id="closeCharacter">НАЗАД</button></div></div><div class="lan-status" id="lanStatus" style="display:none">Wi‑Fi: поиск игроков...</div><canvas id="scene" aria-label="Трёхмерное лобби Lucky Friends"></canvas>
 <div class="hud"><div class="brand">LUCKY <span>FRIENDS</span></div><div class="badge">3D ЛОББИ · ПРОТОТИП</div></div>
 <div class="tip">Ты — жёлтый персонаж · Исследуй комнату</div><div class="stats">🪙 1000 LF<br><span style="color:#a9c7ff">● ОФЛАЙН-ЛОББИ</span></div>
 <div class="controls"><div class="stick-area" id="stickArea"><div class="stick-base"></div><div class="stick" id="stick"></div></div><div class="right-wrap"><div class="actions"><button class="action secondary" id="home">⌂ ДОМОЙ</button><button class="action" id="jump">⬆ ПРЫЖОК</button><button class="action" id="interact">✦ ДЕЙСТВИЕ</button></div><div class="right-help">ЛЕВАЯ СТОРОНА — ХОДЬБА<br>ПРАВАЯ СТОРОНА — ПОВОРОТ КАМЕРЫ<br>WASD — ДВИЖЕНИЕ</div></div></div>
@@ -28,7 +30,7 @@
 const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
 const stickArea=document.getElementById('stickArea'),stick=document.getElementById('stick'),toast=document.getElementById('toast');
 let W=0,H=0,dpr=1,yaw=0,moveX=0,moveY=0,dragging=false,lookPointer=null,lastX=0,walkPhase=0;
-const player={x:0,z:6,jump:0,jumpV:0};const keys={};
+const player={x:0,z:6,jump:0,jumpV:0};const keys={};let playerColor='#f2b83f',playerName='Игрок',lanActive=false,remotePlayers=[];
 const TAU=Math.PI*2;
 function resize(){dpr=Math.min(devicePixelRatio||1,1.7);W=innerWidth;H=innerHeight;canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
 addEventListener('resize',resize);resize();
@@ -113,14 +115,15 @@ function render(){
  ctx.clearRect(0,0,W,H);
  const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#7185a5');bg.addColorStop(.52,'#b4b8b2');bg.addColorStop(1,'#27344f');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
  const all=staticFaces.slice();
- all.push(...avatar(player.x,player.z,'#f2b83f','Ты',true,player.jump));
+ all.push(...avatar(player.x,player.z,playerColor,'Ты',true,player.jump));
+ remotePlayers.forEach(r=>{if(r.id!==window.lanId)all.push(...avatar(r.x||0,r.z||0,r.color||'#61a6dc',r.name||'Игрок',false));});
  const projected=all.map(drawFace).filter(Boolean).sort((a,b)=>b.depth-a.depth);
  for(const f of projected){
   ctx.beginPath();ctx.moveTo(f.pts[0][0],f.pts[0][1]);for(let i=1;i<f.pts.length;i++)ctx.lineTo(f.pts[i][0],f.pts[i][1]);ctx.closePath();
   ctx.fillStyle=f.color;ctx.fill();ctx.strokeStyle='#17233b55';ctx.lineWidth=1;ctx.stroke();
  }
  // name labels for visible demo players
- for(const n of [{x:-2.5,z:0,t:'Mia'},{x:2.8,z:-2.8,t:'Max'},{x:4.5,z:3.8,t:'Alex'},{x:player.x,z:player.z,t:'ТЫ'}]){
+ for(const n of [{x:-2.5,z:0,t:'Mia'},{x:2.8,z:-2.8,t:'Max'},{x:4.5,z:3.8,t:'Alex'},...remotePlayers.filter(r=>r.id!==window.lanId).map(r=>({x:r.x||0,z:r.z||0,t:r.name||'Игрок'})),{x:player.x,z:player.z,t:'ТЫ'}]){
   const p=project([n.x,2.0+(n.t==='ТЫ'?player.jump:0),n.z]);if(!p)continue;
   ctx.font='bold 12px system-ui';ctx.textAlign='center';const width=ctx.measureText(n.t).width+18;
   ctx.fillStyle='#111b31d9';ctx.beginPath();ctx.roundRect(p[0]-width/2,p[1]-22,width,22,8);ctx.fill();
@@ -154,6 +157,14 @@ canvas.addEventListener('pointermove',e=>{if(lookPointer===e.pointerId){yaw+=(e.
 function stopLook(e){if(lookPointer===e.pointerId)lookPointer=null}
 canvas.addEventListener('pointerup',stopLook);canvas.addEventListener('pointercancel',stopLook);
 document.getElementById('jump').addEventListener('click',()=>{if(player.jump===0)player.jumpV=6.2});
+document.getElementById('playBtn').addEventListener('click',()=>{document.getElementById('mainMenu').style.display='none';toast.textContent='Добро пожаловать! Исследуй лобби.';toast.style.opacity='1';setTimeout(()=>toast.style.opacity='0',2200)});
+document.getElementById('characterBtn').addEventListener('click',()=>document.getElementById('characterModal').style.display='flex');
+document.getElementById('closeCharacter').addEventListener('click',()=>document.getElementById('characterModal').style.display='none');
+document.querySelectorAll('.avatar-choice').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.avatar-choice').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');playerColor=b.dataset.color}));
+document.getElementById('saveCharacter').addEventListener('click',()=>{playerName=document.getElementById('playerName').value.trim()||'Игрок';document.getElementById('characterModal').style.display='none';toast.textContent='Персонаж сохранён: '+playerName;toast.style.opacity='1';setTimeout(()=>toast.style.opacity='0',1800)});
+window.lanId='local-'+Math.random().toString(36).slice(2);
+document.getElementById('wifiBtn').addEventListener('click',()=>{const s=document.getElementById('lanStatus');s.style.display='block';if(window.LanBridge){const ok=window.LanBridge.startLan(playerName,playerColor);s.textContent=ok?'Wi‑Fi: поиск игроков в локальной сети…':'Не удалось запустить Wi‑Fi';lanActive=!!ok;}else{s.textContent='Wi‑Fi: требуется обновить приложение';}});
+setInterval(()=>{if(lanActive&&window.LanBridge){window.LanBridge.sendState(playerName,playerColor,player.x,player.z,yaw);try{remotePlayers=JSON.parse(window.LanBridge.getPlayers()||'[]')}catch(e){remotePlayers=[]}document.getElementById('lanStatus').textContent='Wi‑Fi: игроков рядом — '+(remotePlayers.length||1);}},250);
 document.getElementById('home').addEventListener('click',()=>{player.x=0;player.z=6;yaw=0;toast.textContent='Ты вернулся в центр лобби';toast.style.opacity='1';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.style.opacity='0',1800)});
 function interact(){const machines=[[-7,-6.8],[-4,-6.8],[4,-6.8],[7,-6.8]];let nearest=machines.some(([x,z])=>Math.hypot(player.x-x,player.z-z)<2.5);if(nearest){toast.textContent='Игровой автомат: скоро здесь появится мини-игра!';}else if(Math.hypot(player.x,player.z+1.2)<2.5){toast.textContent='Зона отдыха Lucky Friends';}else{toast.textContent='Подойди ближе к автомату или столу!';}toast.style.opacity='1';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.style.opacity='0',2200)}
 document.getElementById('interact').addEventListener('click',interact);
