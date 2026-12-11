@@ -27,7 +27,7 @@
 (function(){
 const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
 const stickArea=document.getElementById('stickArea'),stick=document.getElementById('stick'),toast=document.getElementById('toast');
-let W=0,H=0,dpr=1,yaw=0,moveX=0,moveY=0,dragging=false,lookPointer=null,lastX=0;
+let W=0,H=0,dpr=1,yaw=0,moveX=0,moveY=0,dragging=false,lookPointer=null,lastX=0,walkPhase=0;
 const player={x:0,z:6,jump:0,jumpV:0};const keys={};
 const TAU=Math.PI*2;
 function resize(){dpr=Math.min(devicePixelRatio||1,1.7);W=innerWidth;H=innerHeight;canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
@@ -47,12 +47,12 @@ function sphereFaces(x,y,z,r,color){
  out.push({pts:[point(lat1,lon1),point(lat1,lon2),point(lat2,lon2),point(lat2,lon1)],color:shade(color,.68+.32*Math.sin(lat2+1.5))});
  }}return out;
 }
-function avatar(x,z,color,name,isPlayer){
+function avatar(x,z,color,name,isPlayer,jumpY=0){
  let a=[];
- a.push(...boxFaces(x,.78,z,.52,.9,.34,color));
- a.push(...sphereFaces(x,1.48,z,.31,isPlayer?'#ffe0ae':'#f2c9a6'));
- a.push(...boxFaces(x-.34,.82,z,.17,.72,.19,color),...boxFaces(x+.34,.82,z,.17,.72,.19,color));
- a.push(...boxFaces(x-.14,.18,z,.19,.38,.22,'#27324e'),...boxFaces(x+.14,.18,z,.19,.38,.22,'#27324e'));
+ a.push(...boxFaces(x,.78+jumpY,z,.52,.9,.34,color));
+ a.push(...sphereFaces(x,1.48+jumpY,z,.31,isPlayer?'#ffe0ae':'#f2c9a6'));
+ a.push(...boxFaces(x-.34,.82+jumpY,z,.17,.72,.19,color),...boxFaces(x+.34,.82+jumpY,z,.17,.72,.19,color));
+ a.push(...boxFaces(x-.14,.18+jumpY,z,.19,.38,.22,'#27324e'),...boxFaces(x+.14,.18+jumpY,z,.19,.38,.22,'#27324e'));
  return a;
 }
 function buildScene(){
@@ -136,8 +136,10 @@ function update(now){
  if(keys.KeyW||keys.ArrowUp)y-=1;if(keys.KeyS||keys.ArrowDown)y+=1;
  const len=Math.hypot(x,y);if(len>1){x/=len;y/=len}
  const speed=4.0*dt,fx=Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=Math.sin(yaw);
+ if(len>.08)walkPhase+=dt*10;
  player.x+= (rx*x+fx*(-y))*speed;player.z+=(rz*x+fz*(-y))*speed;
- player.x=Math.max(-8.8,Math.min(8.8,player.x));player.z=Math.max(-8.8,Math.min(8.8,player.z));\n player.jump+=player.jumpV*dt;player.jumpV-=15*dt;if(player.jump<0){player.jump=0;player.jumpV=0;}
+ player.x=Math.max(-8.8,Math.min(8.8,player.x));player.z=Math.max(-8.8,Math.min(8.8,player.z));
+ player.jump+=player.jumpV*dt;player.jumpV-=15*dt;if(player.jump<0){player.jump=0;player.jumpV=0;}
  requestAnimationFrame(update);
 }
 requestAnimationFrame(render);requestAnimationFrame(update);
@@ -151,6 +153,9 @@ canvas.addEventListener('pointerdown',e=>{if(e.clientX>W*.42){lookPointer=e.poin
 canvas.addEventListener('pointermove',e=>{if(lookPointer===e.pointerId){yaw+=(e.clientX-lastX)*.009;lastX=e.clientX}});
 function stopLook(e){if(lookPointer===e.pointerId)lookPointer=null}
 canvas.addEventListener('pointerup',stopLook);canvas.addEventListener('pointercancel',stopLook);
-document.getElementById('jump').addEventListener('click',()=>{if(player.jump===0)player.jumpV=6.2});\nfunction interact(){const machines=[[-7,-6.8],[-4,-6.8],[4,-6.8],[7,-6.8]];let nearest=machines.some(([x,z])=>Math.hypot(player.x-x,player.z-z)<2.5);if(nearest){toast.textContent='Игровой автомат: скоро здесь появится мини-игра!';}else if(Math.hypot(player.x,player.z+1.2)<2.5){toast.textContent='Зона отдыха Lucky Friends';}else{toast.textContent='Подойди ближе к автомату или столу!';}toast.style.opacity='1';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.style.opacity='0',2200)}\ndocument.getElementById('interact').addEventListener('click',interact);\nsetTimeout(()=>{toast.style.opacity='0';toast.style.transition='opacity 1s'},4500);
+document.getElementById('jump').addEventListener('click',()=>{if(player.jump===0)player.jumpV=6.2});
+function interact(){const machines=[[-7,-6.8],[-4,-6.8],[4,-6.8],[7,-6.8]];let nearest=machines.some(([x,z])=>Math.hypot(player.x-x,player.z-z)<2.5);if(nearest){toast.textContent='Игровой автомат: скоро здесь появится мини-игра!';}else if(Math.hypot(player.x,player.z+1.2)<2.5){toast.textContent='Зона отдыха Lucky Friends';}else{toast.textContent='Подойди ближе к автомату или столу!';}toast.style.opacity='1';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.style.opacity='0',2200)}
+document.getElementById('interact').addEventListener('click',interact);
+setTimeout(()=>{toast.style.opacity='0';toast.style.transition='opacity 1s'},4500);
 })();
 </script></body></html>
