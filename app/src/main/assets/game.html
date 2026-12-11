@@ -14,21 +14,21 @@
 .stick-base{position:absolute;inset:8px;border-radius:50%;background:#101a31a8;border:2px solid #ffffff35;box-shadow:0 8px 25px #0005}
 .stick{position:absolute;width:58px;height:58px;border-radius:50%;left:42px;top:42px;background:linear-gradient(145deg,#fff1c4,#ffbd55);border:2px solid #fff9;box-shadow:0 5px 14px #0007}
 .right-help{align-self:end;margin:0 0 8px 10px;text-align:right;font-size:11px;line-height:1.5;color:#e5edff;text-shadow:0 2px 5px #000;background:#101a31a8;border:1px solid #ffffff22;border-radius:12px;padding:9px 11px;pointer-events:none}
-.toast{position:absolute;left:50%;bottom:176px;transform:translateX(-50%);background:#101a31e8;border:1px solid #ffffff35;border-radius:14px;padding:10px 14px;font-size:13px;white-space:nowrap;pointer-events:none}
+.actions{display:flex;gap:10px;justify-content:flex-end;margin-bottom:8px;pointer-events:auto}.action{border:1px solid #ffffff55;border-radius:15px;padding:13px 17px;background:linear-gradient(145deg,#ffe28a,#f3a83c);color:#392514;font-weight:900;font-size:13px;box-shadow:0 5px 14px #0005;touch-action:manipulation}.action:active{transform:translateY(2px)}.right-wrap{display:flex;flex-direction:column;align-items:flex-end}.toast{position:absolute;left:50%;bottom:176px;transform:translateX(-50%);background:#101a31e8;border:1px solid #ffffff35;border-radius:14px;padding:10px 14px;font-size:13px;white-space:nowrap;pointer-events:none}
 @media(min-width:700px){.controls{padding:22px 34px 28px}.stick-area{width:158px;height:158px}.stick{left:50px;top:50px}.right-help{font-size:13px}}
 </style></head>
 <body>
 <canvas id="scene" aria-label="Трёхмерное лобби Lucky Friends"></canvas>
 <div class="hud"><div class="brand">LUCKY <span>FRIENDS</span></div><div class="badge">3D ЛОББИ · ПРОТОТИП</div></div>
 <div class="tip">Ты — жёлтый персонаж · Исследуй комнату</div>
-<div class="controls"><div class="stick-area" id="stickArea"><div class="stick-base"></div><div class="stick" id="stick"></div></div><div class="right-help">ЛЕВАЯ СТОРОНА — ХОДЬБА<br>ПРАВАЯ СТОРОНА — ПОВОРОТ КАМЕРЫ<br>КЛАВИШИ WASD — ДВИЖЕНИЕ</div></div>
+<div class="controls"><div class="stick-area" id="stickArea"><div class="stick-base"></div><div class="stick" id="stick"></div></div><div class="right-wrap"><div class="actions"><button class="action" id="jump">⬆ ПРЫЖОК</button><button class="action" id="interact">✦ ДЕЙСТВИЕ</button></div><div class="right-help">ЛЕВАЯ СТОРОНА — ХОДЬБА<br>ПРАВАЯ СТОРОНА — ПОВОРОТ КАМЕРЫ<br>WASD — ДВИЖЕНИЕ</div></div></div>
 <div class="toast" id="toast">Добро пожаловать в Lucky Friends!</div>
 <script>
 (function(){
 const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
 const stickArea=document.getElementById('stickArea'),stick=document.getElementById('stick'),toast=document.getElementById('toast');
 let W=0,H=0,dpr=1,yaw=0,moveX=0,moveY=0,dragging=false,lookPointer=null,lastX=0;
-const player={x:0,z:6};const keys={};
+const player={x:0,z:6,jump:0,jumpV:0};const keys={};
 const TAU=Math.PI*2;
 function resize(){dpr=Math.min(devicePixelRatio||1,1.7);W=innerWidth;H=innerHeight;canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
 addEventListener('resize',resize);resize();
@@ -113,7 +113,7 @@ function render(){
  ctx.clearRect(0,0,W,H);
  const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#7185a5');bg.addColorStop(.52,'#b4b8b2');bg.addColorStop(1,'#27344f');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
  const all=staticFaces.slice();
- all.push(...avatar(player.x,player.z,'#f2b83f','Ты',true));
+ all.push(...avatar(player.x,player.z,'#f2b83f','Ты',true,player.jump));
  const projected=all.map(drawFace).filter(Boolean).sort((a,b)=>b.depth-a.depth);
  for(const f of projected){
   ctx.beginPath();ctx.moveTo(f.pts[0][0],f.pts[0][1]);for(let i=1;i<f.pts.length;i++)ctx.lineTo(f.pts[i][0],f.pts[i][1]);ctx.closePath();
@@ -121,7 +121,7 @@ function render(){
  }
  // name labels for visible demo players
  for(const n of [{x:-2.5,z:0,t:'Mia'},{x:2.8,z:-2.8,t:'Max'},{x:4.5,z:3.8,t:'Alex'},{x:player.x,z:player.z,t:'ТЫ'}]){
-  const p=project([n.x,2.0,n.z]);if(!p)continue;
+  const p=project([n.x,2.0+(n.t==='ТЫ'?player.jump:0),n.z]);if(!p)continue;
   ctx.font='bold 12px system-ui';ctx.textAlign='center';const width=ctx.measureText(n.t).width+18;
   ctx.fillStyle='#111b31d9';ctx.beginPath();ctx.roundRect(p[0]-width/2,p[1]-22,width,22,8);ctx.fill();
   ctx.fillStyle='#fff';ctx.fillText(n.t,p[0],p[1]-7);
@@ -137,7 +137,7 @@ function update(now){
  const len=Math.hypot(x,y);if(len>1){x/=len;y/=len}
  const speed=4.0*dt,fx=Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=Math.sin(yaw);
  player.x+= (rx*x+fx*(-y))*speed;player.z+=(rz*x+fz*(-y))*speed;
- player.x=Math.max(-8.8,Math.min(8.8,player.x));player.z=Math.max(-8.8,Math.min(8.8,player.z));
+ player.x=Math.max(-8.8,Math.min(8.8,player.x));player.z=Math.max(-8.8,Math.min(8.8,player.z));\n player.jump+=player.jumpV*dt;player.jumpV-=15*dt;if(player.jump<0){player.jump=0;player.jumpV=0;}
  requestAnimationFrame(update);
 }
 requestAnimationFrame(render);requestAnimationFrame(update);
@@ -151,6 +151,6 @@ canvas.addEventListener('pointerdown',e=>{if(e.clientX>W*.42){lookPointer=e.poin
 canvas.addEventListener('pointermove',e=>{if(lookPointer===e.pointerId){yaw+=(e.clientX-lastX)*.009;lastX=e.clientX}});
 function stopLook(e){if(lookPointer===e.pointerId)lookPointer=null}
 canvas.addEventListener('pointerup',stopLook);canvas.addEventListener('pointercancel',stopLook);
-setTimeout(()=>{toast.style.opacity='0';toast.style.transition='opacity 1s'},4500);
+document.getElementById('jump').addEventListener('click',()=>{if(player.jump===0)player.jumpV=6.2});\nfunction interact(){const machines=[[-7,-6.8],[-4,-6.8],[4,-6.8],[7,-6.8]];let nearest=machines.some(([x,z])=>Math.hypot(player.x-x,player.z-z)<2.5);if(nearest){toast.textContent='Игровой автомат: скоро здесь появится мини-игра!';}else if(Math.hypot(player.x,player.z+1.2)<2.5){toast.textContent='Зона отдыха Lucky Friends';}else{toast.textContent='Подойди ближе к автомату или столу!';}toast.style.opacity='1';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.style.opacity='0',2200)}\ndocument.getElementById('interact').addEventListener('click',interact);\nsetTimeout(()=>{toast.style.opacity='0';toast.style.transition='opacity 1s'},4500);
 })();
 </script></body></html>
