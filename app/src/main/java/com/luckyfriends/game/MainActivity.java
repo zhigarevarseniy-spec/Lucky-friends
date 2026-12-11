@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
 
         private static class Player {
             String id, name, color;
-            double x, z;
+            double x, z, yaw;
             long seen;
         }
 
@@ -117,9 +117,14 @@ public class MainActivity extends Activity {
                     String id = data.optString("id");
                     if (id.isEmpty() || id.equals(deviceId)) continue;
                     Player p = new Player();
-                    p.id = id; p.name = data.optString("name", "Игрок");
-                    p.color = data.optString("color", "#61a6dc");
-                    p.x = data.optDouble("x", 0); p.z = data.optDouble("z", 0);
+                    p.id = id;
+                    String safeName = data.optString("name", "Игрок").trim();
+                    p.name = safeName.isEmpty() ? "Игрок" : safeName.substring(0, Math.min(14, safeName.length()));
+                    String safeColor = data.optString("color", "#61a6dc");
+                    p.color = safeColor.matches("^#[0-9a-fA-F]{6}$") ? safeColor : "#61a6dc";
+                    p.x = Math.max(-8.8, Math.min(8.8, data.optDouble("x", 0)));
+                    p.z = Math.max(-8.8, Math.min(8.8, data.optDouble("z", 0)));
+                    p.yaw = data.optDouble("yaw", 0);
                     p.seen = System.currentTimeMillis();
                     players.put(id, p);
                 } catch (SocketException e) {
@@ -137,7 +142,7 @@ public class MainActivity extends Activity {
                 JSONObject item = new JSONObject();
                 try {
                     item.put("id", p.id); item.put("name", p.name);
-                    item.put("color", p.color); item.put("x", p.x); item.put("z", p.z);
+                    item.put("color", p.color); item.put("x", p.x); item.put("z", p.z); item.put("yaw", p.yaw);
                     result.put(item);
                 } catch (Exception ignored) { }
             }
