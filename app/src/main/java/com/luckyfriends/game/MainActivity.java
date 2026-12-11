@@ -62,6 +62,8 @@ public class MainActivity extends Activity {
 
         LanBridge(Context context) { this.context = context.getApplicationContext(); }
 
+        @JavascriptInterface public String getDeviceId() { return deviceId; }
+
         @JavascriptInterface public synchronized boolean startLan(String name, String color, String roomCode) {
             activeRoom = roomCode == null ? "" : roomCode.replaceAll("[^0-9]", "");
             if (activeRoom.length() != 6) return false;
@@ -104,7 +106,7 @@ public class MainActivity extends Activity {
                 data.put("name", name == null ? "Игрок" : name);
                 data.put("color", color == null ? "#f2b83f" : color);
                 data.put("x", x); data.put("z", z); data.put("yaw", yaw);
-                data.put("game", game == null ? "" : game.substring(0, Math.min(64, game.length())));
+                data.put("game", game == null ? "" : game.substring(0, Math.min(700, game.length())));
                 byte[] bytes = data.toString().getBytes(StandardCharsets.UTF_8);
                 DatagramPacket packet = new DatagramPacket(bytes, bytes.length,
                     InetAddress.getByName("255.255.255.255"), PORT);
