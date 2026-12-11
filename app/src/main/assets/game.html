@@ -8,20 +8,20 @@
 .hud{position:absolute;top:0;left:0;right:0;padding:14px 16px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
 .brand{font-weight:1000;font-size:clamp(20px,5vw,30px);letter-spacing:-1px;text-shadow:0 3px 8px #0009}.brand span{color:#ffd36b}
 .badge{background:#101a31c9;border:1px solid #ffffff30;border-radius:14px;padding:8px 12px;font-size:12px;color:#dce7ff;backdrop-filter:blur(8px)}
-.tip{position:absolute;top:66px;left:16px;background:#101a31b8;border:1px solid #ffffff22;border-radius:12px;padding:8px 11px;font-size:12px;color:#dce7ff;pointer-events:none}
+.stats{position:absolute;top:66px;right:16px;background:#101a31c9;border:1px solid #ffffff25;border-radius:12px;padding:8px 11px;font-size:12px;color:#ffe29a;pointer-events:none;text-align:right}.tip{position:absolute;top:66px;left:16px;background:#101a31b8;border:1px solid #ffffff22;border-radius:12px;padding:8px 11px;font-size:12px;color:#dce7ff;pointer-events:none}
 .controls{position:absolute;inset:auto 0 0;display:flex;justify-content:space-between;align-items:end;padding:18px 22px 24px;pointer-events:none}
 .stick-area{width:142px;height:142px;position:relative;pointer-events:auto;touch-action:none}
 .stick-base{position:absolute;inset:8px;border-radius:50%;background:#101a31a8;border:2px solid #ffffff35;box-shadow:0 8px 25px #0005}
 .stick{position:absolute;width:58px;height:58px;border-radius:50%;left:42px;top:42px;background:linear-gradient(145deg,#fff1c4,#ffbd55);border:2px solid #fff9;box-shadow:0 5px 14px #0007}
 .right-help{align-self:end;margin:0 0 8px 10px;text-align:right;font-size:11px;line-height:1.5;color:#e5edff;text-shadow:0 2px 5px #000;background:#101a31a8;border:1px solid #ffffff22;border-radius:12px;padding:9px 11px;pointer-events:none}
-.actions{display:flex;gap:10px;justify-content:flex-end;margin-bottom:8px;pointer-events:auto}.action{border:1px solid #ffffff55;border-radius:15px;padding:13px 17px;background:linear-gradient(145deg,#ffe28a,#f3a83c);color:#392514;font-weight:900;font-size:13px;box-shadow:0 5px 14px #0005;touch-action:manipulation}.action:active{transform:translateY(2px)}.right-wrap{display:flex;flex-direction:column;align-items:flex-end}.toast{position:absolute;left:50%;bottom:176px;transform:translateX(-50%);background:#101a31e8;border:1px solid #ffffff35;border-radius:14px;padding:10px 14px;font-size:13px;white-space:nowrap;pointer-events:none}
+.actions{display:flex;gap:10px;justify-content:flex-end;margin-bottom:8px;pointer-events:auto}.action{border:1px solid #ffffff55;border-radius:15px;padding:13px 17px;background:linear-gradient(145deg,#ffe28a,#f3a83c);color:#392514;font-weight:900;font-size:13px;box-shadow:0 5px 14px #0005;touch-action:manipulation}.action:active{transform:translateY(2px)}.action.secondary{background:linear-gradient(145deg,#dceaff,#91b7e9);color:#142440}.right-wrap{display:flex;flex-direction:column;align-items:flex-end}.toast{position:absolute;left:50%;bottom:176px;transform:translateX(-50%);background:#101a31e8;border:1px solid #ffffff35;border-radius:14px;padding:10px 14px;font-size:13px;white-space:nowrap;pointer-events:none}
 @media(min-width:700px){.controls{padding:22px 34px 28px}.stick-area{width:158px;height:158px}.stick{left:50px;top:50px}.right-help{font-size:13px}}
 </style></head>
 <body>
 <canvas id="scene" aria-label="Трёхмерное лобби Lucky Friends"></canvas>
 <div class="hud"><div class="brand">LUCKY <span>FRIENDS</span></div><div class="badge">3D ЛОББИ · ПРОТОТИП</div></div>
-<div class="tip">Ты — жёлтый персонаж · Исследуй комнату</div>
-<div class="controls"><div class="stick-area" id="stickArea"><div class="stick-base"></div><div class="stick" id="stick"></div></div><div class="right-wrap"><div class="actions"><button class="action" id="jump">⬆ ПРЫЖОК</button><button class="action" id="interact">✦ ДЕЙСТВИЕ</button></div><div class="right-help">ЛЕВАЯ СТОРОНА — ХОДЬБА<br>ПРАВАЯ СТОРОНА — ПОВОРОТ КАМЕРЫ<br>WASD — ДВИЖЕНИЕ</div></div></div>
+<div class="tip">Ты — жёлтый персонаж · Исследуй комнату</div><div class="stats">🪙 1000 LF<br><span style="color:#a9c7ff">● ОФЛАЙН-ЛОББИ</span></div>
+<div class="controls"><div class="stick-area" id="stickArea"><div class="stick-base"></div><div class="stick" id="stick"></div></div><div class="right-wrap"><div class="actions"><button class="action secondary" id="home">⌂ ДОМОЙ</button><button class="action" id="jump">⬆ ПРЫЖОК</button><button class="action" id="interact">✦ ДЕЙСТВИЕ</button></div><div class="right-help">ЛЕВАЯ СТОРОНА — ХОДЬБА<br>ПРАВАЯ СТОРОНА — ПОВОРОТ КАМЕРЫ<br>WASD — ДВИЖЕНИЕ</div></div></div>
 <div class="toast" id="toast">Добро пожаловать в Lucky Friends!</div>
 <script>
 (function(){
@@ -48,11 +48,11 @@ function sphereFaces(x,y,z,r,color){
  }}return out;
 }
 function avatar(x,z,color,name,isPlayer,jumpY=0){
- let a=[];
- a.push(...boxFaces(x,.78+jumpY,z,.52,.9,.34,color));
- a.push(...sphereFaces(x,1.48+jumpY,z,.31,isPlayer?'#ffe0ae':'#f2c9a6'));
- a.push(...boxFaces(x-.34,.82+jumpY,z,.17,.72,.19,color),...boxFaces(x+.34,.82+jumpY,z,.17,.72,.19,color));
- a.push(...boxFaces(x-.14,.18+jumpY,z,.19,.38,.22,'#27324e'),...boxFaces(x+.14,.18+jumpY,z,.19,.38,.22,'#27324e'));
+ let a=[];const bob=isPlayer&&Math.hypot(moveX,moveY)>.08?Math.abs(Math.sin(walkPhase))*.09:0;const lift=jumpY+bob;
+ a.push(...boxFaces(x,.78+lift,z,.52,.9,.34,color));
+ a.push(...sphereFaces(x,1.48+lift,z,.31,isPlayer?'#ffe0ae':'#f2c9a6'));
+ a.push(...boxFaces(x-.34,.82+lift,z,.17,.72,.19,color),...boxFaces(x+.34,.82+lift,z,.17,.72,.19,color));
+ a.push(...boxFaces(x-.14,.18+lift,z,.19,.38,.22,'#27324e'),...boxFaces(x+.14,.18+lift,z,.19,.38,.22,'#27324e'));
  return a;
 }
 function buildScene(){
@@ -154,6 +154,7 @@ canvas.addEventListener('pointermove',e=>{if(lookPointer===e.pointerId){yaw+=(e.
 function stopLook(e){if(lookPointer===e.pointerId)lookPointer=null}
 canvas.addEventListener('pointerup',stopLook);canvas.addEventListener('pointercancel',stopLook);
 document.getElementById('jump').addEventListener('click',()=>{if(player.jump===0)player.jumpV=6.2});
+document.getElementById('home').addEventListener('click',()=>{player.x=0;player.z=6;yaw=0;toast.textContent='Ты вернулся в центр лобби';toast.style.opacity='1';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.style.opacity='0',1800)});
 function interact(){const machines=[[-7,-6.8],[-4,-6.8],[4,-6.8],[7,-6.8]];let nearest=machines.some(([x,z])=>Math.hypot(player.x-x,player.z-z)<2.5);if(nearest){toast.textContent='Игровой автомат: скоро здесь появится мини-игра!';}else if(Math.hypot(player.x,player.z+1.2)<2.5){toast.textContent='Зона отдыха Lucky Friends';}else{toast.textContent='Подойди ближе к автомату или столу!';}toast.style.opacity='1';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.style.opacity='0',2200)}
 document.getElementById('interact').addEventListener('click',interact);
 setTimeout(()=>{toast.style.opacity='0';toast.style.transition='opacity 1s'},4500);
