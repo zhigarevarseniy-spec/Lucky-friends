@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
         private final Context context;
 
         private static class Player {
-            String id, name, color, room, game;
+            String id, name, color, room, game, market;
             double x, z, yaw;
             long seen;
         }
@@ -93,7 +93,7 @@ public class MainActivity extends Activity {
             }
         }
 
-        @JavascriptInterface public void sendState(String name, String color, double x, double z, double yaw, String room, String game) {
+        @JavascriptInterface public void sendState(String name, String color, double x, double z, double yaw, String room, String game, String market) {
             DatagramSocket s = socket;
             if (!running || s == null || s.isClosed()) return;
             try {
@@ -107,6 +107,7 @@ public class MainActivity extends Activity {
                 data.put("color", color == null ? "#f2b83f" : color);
                 data.put("x", x); data.put("z", z); data.put("yaw", yaw);
                 data.put("game", game == null ? "" : game.substring(0, Math.min(700, game.length())));
+                data.put("market", market == null ? "" : market.substring(0, Math.min(900, market.length())));
                 byte[] bytes = data.toString().getBytes(StandardCharsets.UTF_8);
                 DatagramPacket packet = new DatagramPacket(bytes, bytes.length,
                     InetAddress.getByName("255.255.255.255"), PORT);
@@ -137,6 +138,7 @@ public class MainActivity extends Activity {
                     p.yaw = data.optDouble("yaw", 0);
                     p.room = data.optString("room", "");
                     p.game = data.optString("game", "");
+                    p.market = data.optString("market", "");
                     p.seen = System.currentTimeMillis();
                     players.put(id, p);
                 } catch (SocketException e) {
@@ -155,7 +157,7 @@ public class MainActivity extends Activity {
                 try {
                     item.put("id", p.id); item.put("name", p.name);
                     item.put("color", p.color); item.put("x", p.x); item.put("z", p.z); item.put("yaw", p.yaw);
-                    item.put("room", p.room); item.put("game", p.game);
+                    item.put("room", p.room); item.put("game", p.game); item.put("market", p.market);
                     result.put(item);
                 } catch (Exception ignored) { }
             }
