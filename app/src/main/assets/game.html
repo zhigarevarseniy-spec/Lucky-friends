@@ -30,7 +30,7 @@
 const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
 const stickArea=document.getElementById('stickArea'),stick=document.getElementById('stick'),toast=document.getElementById('toast');
 let W=0,H=0,dpr=1,yaw=0,moveX=0,moveY=0,dragging=false,lookPointer=null,lastX=0,walkPhase=0;
-const player={x:0,z:6,jump:0,jumpV:0};const keys={};let playerColor='#f2b83f',playerName='Игрок',lanActive=false,remotePlayers=[];
+const player={x:(Math.random()*4-2),z:(4+Math.random()*2),jump:0,jumpV:0};const keys={};let playerColor='#f2b83f',playerName='Игрок',lanActive=false,remotePlayers=[];
 const TAU=Math.PI*2;
 function resize(){dpr=Math.min(devicePixelRatio||1,1.7);W=innerWidth;H=innerHeight;canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
 addEventListener('resize',resize);resize();
