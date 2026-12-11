@@ -198,7 +198,7 @@ document.getElementById('closeRoom').addEventListener('click',()=>document.getEl
 function enterRoom(code){activeRoom=code;roomCode=code;remotePlayers=[];sharedGame='';const s=document.getElementById('lanStatus');s.style.display='block';document.querySelector('.badge').textContent='КОМНАТА · '+code;document.querySelector('.stats span').textContent='● WI-FI КОМНАТА';if(window.LanBridge){const ok=window.LanBridge.startLan(playerName,playerColor,code);s.textContent=ok?'Комната '+code+' · ищем друзей…':'Не удалось запустить Wi-Fi';lanActive=!!ok;}else{s.textContent='Wi-Fi: требуется обновить приложение';}document.getElementById('roomModal').style.display='none';document.getElementById('mainMenu').style.display='none';updateMarketHud();toast.textContent='Код комнаты: '+code+' — отправь его друзьям';toast.style.opacity='1';setTimeout(()=>toast.style.opacity='0',3500);}
 document.getElementById('createRoom').addEventListener('click',()=>{const code=String(Math.floor(100000+Math.random()*900000));roomRole='host';document.getElementById('roomCodeInput').value=code;enterRoom(code);});
 document.getElementById('joinRoom').addEventListener('click',()=>{const code=document.getElementById('roomCodeInput').value.replace(/\D/g,'').slice(0,6);if(code.length!==6){toast.textContent='Введи корректный код комнаты из 6 цифр.';toast.style.opacity='1';return;}roomRole='guest';enterRoom(code);});
-setInterval(()=>{if(lanActive&&window.LanBridge){window.LanBridge.sendState(playerName,playerColor,player.x,player.z,yaw,roomCode,sharedGame,marketPacket());try{const incoming=JSON.parse(window.LanBridge.getPlayers()||'[]').filter(n=>n.room===roomCode);for(const n of incoming){if(roomRole==='host'&&n.game)processRollRequest(n.game,n.id);if(roomRole!=='host'&&n.game)receiveSharedGame(n.game);receiveMarketPacket(n);const old=remotePlayers.find(p=>p.id===n.id);if(old){old.tx=n.x;old.tz=n.z;old.name=n.name;old.color=n.color;old.yaw=n.yaw;old.parts=n.parts;old.offers=n.offers;}else{remotePlayers.push({...n,tx:n.x,tz:n.z});}}const ids=new Set(incoming.map(p=>p.id));remotePlayers=remotePlayers.filter(p=>ids.has(p.id));lastLanPacket=Date.now();const count=remotePlayers.length+1;document.getElementById('lanStatus').textContent='Wi-Fi: '+count+' '+(count===1?'игрок':count<5?'игрока':'игроков')+' в лобби';}catch(e){document.getElementById('lanStatus').textContent='Wi-Fi: ожидание устройств…';}}},200);document.getElementById('home').addEventListener('click',()=>{player.x=0;player.z=6;yaw=0;toast.textContent='Ты вернулся в центр лобби';toast.style.opacity='1';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.style.opacity='0',1800)});
+setInterval(()=>{if(lanActive&&window.LanBridge){window.LanBridge.sendState(playerName,playerColor,player.x,player.z,yaw,roomCode,sharedGame,marketPacket());try{const incoming=JSON.parse(window.LanBridge.getPlayers()||'[]').filter(n=>n.room===roomCode);for(const n of incoming){if(roomRole==='host'&&n.game){processRollRequest(n.game,n.id);processTeamRunRequest(n.game,n.id);}if(roomRole!=='host'&&n.game){receiveSharedGame(n.game);receiveTeamRun(n.game);}receiveMarketPacket(n);const old=remotePlayers.find(p=>p.id===n.id);if(old){old.tx=n.x;old.tz=n.z;old.name=n.name;old.color=n.color;old.yaw=n.yaw;old.parts=n.parts;old.offers=n.offers;}else{remotePlayers.push({...n,tx:n.x,tz:n.z});}}const ids=new Set(incoming.map(p=>p.id));remotePlayers=remotePlayers.filter(p=>ids.has(p.id));lastLanPacket=Date.now();const count=remotePlayers.length+1;document.getElementById('lanStatus').textContent='Wi-Fi: '+count+' '+(count===1?'игрок':count<5?'игрока':'игроков')+' в лобби';}catch(e){document.getElementById('lanStatus').textContent='Wi-Fi: ожидание устройств…';}}},200);document.getElementById('home').addEventListener('click',()=>{player.x=0;player.z=6;yaw=0;toast.textContent='Ты вернулся в центр лобби';toast.style.opacity='1';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.style.opacity='0',1800)});
 let gameSession='',gameState=null,pendingRoll='',processedRolls=new Set();
 function localDeviceId(){try{return window.LanBridge.getDeviceId()}catch(e){return window.lanId}}
 function showDice(value,round){const faces=['⚀','⚁','⚂','⚃','⚄','⚅'];document.getElementById('diceDisplay').textContent=value?faces[value-1]:'🎲';document.getElementById('diceResult').textContent=value?'Раунд '+round+' · Выпало: '+value:'Первый ход — бросай кубик!';}
@@ -208,7 +208,7 @@ function openSharedGame(session,isHost){gameSession=session;clearTimeout(arcadeT
 function receiveSharedGame(packet){let state;try{state=JSON.parse(packet)}catch(e){return}if(!state||state.type!=='lfdice'||!state.session||!Array.isArray(state.players))return;if(state.session!==gameSession){gameSession=state.session;gameState=null;openSharedGame(gameSession,false);}if(!gameState||Number(state.version)>Number(gameState.version)){gameState=state;pendingRoll='';sharedGame='';showDice(state.last?state.last.value:0,state.round||1);renderGameState();}}
 function startRoomGame(){const own=localDeviceId();const list=[{id:own,name:playerName,score:0},...remotePlayers.map(p=>({id:p.id,name:p.name||'Игрок',score:0}))];const unique=[];const seen=new Set();for(const p of list){if(p.id&&!seen.has(p.id)){seen.add(p.id);unique.push(p)}}unique.sort((a,b)=>a.id.localeCompare(b.id));if(unique.length<2){toast.textContent='Для общей партии нужен хотя бы один друг в комнате.';toast.style.opacity='1';setTimeout(()=>toast.style.opacity='0',2200);return;}gameSession=Date.now().toString(36)+'-'+Math.floor(Math.random()*999999).toString(36);gameState={type:'lfdice',session:gameSession,version:1,players:unique,turn:0,round:1,last:null,winner:''};processedRolls.clear();pendingRoll='';publishGameState();openSharedGame(gameSession,true);renderGameState();}
 function applyRoll(playerId){if(!gameState||gameState.winner)return;const current=gameState.players[gameState.turn];if(!current||current.id!==playerId)return;const value=1+Math.floor(Math.random()*6);current.score+=value;gameState.last={id:playerId,name:current.name,value:value};if(current.score>=20){gameState.winner=current.name;}else{gameState.turn=(gameState.turn+1)%gameState.players.length;if(gameState.turn===0)gameState.round++;}gameState.version++;publishGameState();showDice(value,gameState.round);}
-function processRollRequest(packet,playerId){if(roomRole!=='host'||!gameState)return;let req;try{req=JSON.parse(packet)}catch(e){return}if(req.type!=='rollRequest'||req.session!==gameSession||!req.nonce||processedRolls.has(req.nonce))return;processedRolls.add(req.nonce);if(processedRolls.size>100)processedRolls.clear();applyRoll(playerId);}
+function processRollRequest(packet,playerId){if(roomRole!=='host'||!gameState)return;let req;try{req=JSON.parse(packet)}catch(e){return}if(req.type!=='rollRequest'||req.session!==gameSession||!req.nonce||processedRolls.has(req.nonce))return;processedRolls.add(req.nonce);if(processedRolls.size>100)processedRolls.clear();applyRoll(playerId);}\nfunction processTeamRunRequest(packet,playerId){if(roomRole!=='host'||!teamRunState)return;let req;try{req=JSON.parse(packet)}catch(e){return}if(req.type!=='runRequest'||req.session!==teamRunState.session||!req.nonce||teamRunSeen.has(req.nonce))return;teamRunSeen.add(req.nonce);if(teamRunSeen.size>200)teamRunSeen.clear();applyTeamRunAction(playerId);}
 document.getElementById('rollDice').addEventListener('click',()=>{if(!gameState||gameState.winner)return;const me=localDeviceId(),current=gameState.players[gameState.turn];if(!current||current.id!==me)return;if(roomRole==='host'){applyRoll(me);}else{pendingRoll=gameSession+'-'+Date.now()+'-'+Math.floor(Math.random()*99999);sharedGame=JSON.stringify({type:'rollRequest',session:gameSession,nonce:pendingRoll});document.getElementById('rollDice').disabled=true;document.getElementById('miniGameInfo').textContent='Запрос отправлен ведущему…';}});
 document.getElementById('closeMiniGame').addEventListener('click',()=>{clearTimeout(arcadeTimer);arcadeRun++;document.getElementById('miniGameModal').style.display='none';document.getElementById('diceDisplay').style.display='';document.getElementById('diceResult').style.display='';document.getElementById('scoreBoard').style.display='';document.getElementById('rollDice').style.display='';});
 
@@ -255,7 +255,7 @@ function openArcade(mode){
 const casinoCatalog=[
 ['roulette','🎡 Рулетка'],['blackjack','🃏 Блэкджек'],['slots','🎰 Слоты'],['craps','🎲 Крэпс'],['wheel','🎡 Колесо фортуны'],['moneywheel','💰 Денежное колесо'],['duck','🦆 Утиные гонки'],['keno','🎱 Кено'],['hilo','⬆️ Hi-Lo'],['mines','💣 Минёр'],['penguin','🐧 Пингвиньи шаги'],['dragon','🐉 Башня дракона'],['poker','🂡 Покер'],['crash','🚀 Краш'],['dragontiger','🐅 Дракон и тигр'],['bingo','🔢 Бинго'],['pachinko','📌 Пачинко']];
 function casinoBtn(parent,label,fn){const b=document.createElement('button');b.className='arcade-btn';b.textContent=label;b.onclick=fn;parent.append(b);return b;}
-function openCasinoCatalog(){arcadeShell('🎰 КАЗИНО LUCKY FRIENDS','Выбери автомат или игровой стол. Ставки только в виртуальных LF.');const area=document.getElementById('arcadeArea'),grid=document.createElement('div');grid.className='arcade-grid';grid.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';area.append(grid);casinoCatalog.forEach(([id,label])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>openCasinoGame(id);grid.append(b);});casinoBtn(area,'↩ НАЗАД В КОМНАТУ',()=>{arcadeRun++;document.getElementById('miniGameModal').style.display='none';});}
+function openCasinoCatalog(){arcadeShell('🎰 КАЗИНО LUCKY FRIENDS','Выбери автомат или игровой стол. Ставки только в виртуальных LF.');const area=document.getElementById('arcadeArea'),grid=document.createElement('div');grid.className='arcade-grid';grid.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';area.append(grid);casinoCatalog.forEach(([id,label])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>openCasinoGame(id);grid.append(b);});casinoBtn(area,'🏆 КОМАНДНЫЙ ЗАБЕГ · 5 МИН',startTeamRun);casinoBtn(area,'↩ НАЗАД В КОМНАТУ',()=>{arcadeRun++;document.getElementById('miniGameModal').style.display='none';});}
 function openCasinoGame(id){
  const game=casinoCatalog.find(x=>x[0]===id);if(!game)return;const run=arcadeShell(game[1],'Правила: виртуальные ставки LF.');const area=document.getElementById('arcadeArea'),info=document.getElementById('miniGameInfo');
  let bet=10,settled=false;const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;justify-content:center;margin:10px;color:white';const lab=document.createElement('span');lab.textContent='Ставка LF';const input=document.createElement('input');input.type='number';input.min='1';input.max='500';input.value='10';input.style.cssText='width:90px;padding:10px;border-radius:9px;font-size:17px';row.append(lab,input);area.append(row);
@@ -280,6 +280,57 @@ function openCasinoGame(id){
  else if(id==='pachinko'){board.textContent='Запусти шар. Карман определит выплату.';btn('БРОСИТЬ ШАР',()=>{if(!take())return;const v=[0,.5,1,1.5,2,5][rnd(6)];end(v,'Шар попал в карман '+v+'×.');});}
 }
 
+
+let teamRunState=null,teamRunNonce='',teamRunSeen=new Set();
+function teamRunRender(){
+ if(!teamRunState)return;
+ const left=Math.max(0,Math.ceil((teamRunState.end-Date.now())/1000));
+ const floor=Math.min(4,Math.floor(teamRunState.progress/3)+1);
+ document.getElementById('miniGameTitle').textContent='🏆 КОМАНДНЫЙ ЗАБЕГ';
+ document.getElementById('miniGameInfo').textContent=teamRunState.status==='done'?'Забег завершён. Команда прошла '+teamRunState.progress+'/12 испытаний.':('Общий забег · Осталось '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+'. Ведущий управляет результатами.');
+ document.getElementById('diceDisplay').style.display='none';
+ document.getElementById('diceResult').style.display='none';
+ document.getElementById('rollDice').style.display='none';
+ document.getElementById('scoreBoard').style.display='block';
+ document.getElementById('scoreBoard').textContent='Этаж: '+floor+'/4\nИспытания: '+teamRunState.progress+'/12\nОбщий банк: '+teamRunState.bank+' LF\nКоманда: '+(teamRunState.players||[]).map(p=>p.name).join(', ')+'\n'+(teamRunState.status==='done'?'ИТОГ: '+(teamRunState.progress>=12?'ПОБЕДА':'ВРЕМЯ ВЫШЛО'):'Каждый успешный раунд продвигает команду. Ошибка уменьшает общий банк.');
+ const area=document.getElementById('arcadeArea');area.innerHTML='';
+ if(teamRunState.status!=='done'){
+  const b=document.createElement('button');b.className='arcade-btn';b.textContent='🎯 ПРОЙТИ ИСПЫТАНИЕ · 25 LF';b.onclick=teamRunAction;area.append(b);
+ }
+ const back=document.createElement('button');back.className='arcade-btn';back.textContent='ВЕРНУТЬСЯ В КАЗИНО';back.onclick=openCasinoCatalog;area.append(back);
+}
+function publishTeamRun(){if(!teamRunState)return;teamRunState.v=(teamRunState.v||0)+1;sharedGame=JSON.stringify(teamRunState);teamRunRender();}
+function startTeamRun(){
+ if(!lanActive){arcadeShell('🏆 КОМАНДНЫЙ ЗАБЕГ','Сначала создай Wi-Fi-комнату и пригласи друзей.');casinoBtn(document.getElementById('arcadeArea'),'ПОНЯТНО',openCasinoCatalog);return;}
+ if(roomRole!=='host'){document.getElementById('miniGameInfo').textContent='Запустить командный забег может ведущий комнаты.';return;}
+ const players=[{id:localDeviceId(),name:playerName},...remotePlayers.map(p=>({id:p.id,name:p.name||'Игрок'}))].filter((p,i,a)=>p.id&&a.findIndex(q=>q.id===p.id)===i).slice(0,6);
+ teamRunState={type:'lfrun',session:Date.now().toString(36),v:1,end:Date.now()+300000,progress:0,bank:1000,status:'play',players};
+ processedRolls.clear();arcadeShell('🏆 КОМАНДНЫЙ ЗАБЕГ','Пять минут. Четыре этажа. Один общий банк LF.');publishTeamRun();
+}
+function teamRunAction(){
+ if(!teamRunState||teamRunState.status!=='play')return;
+ if(Date.now()>=teamRunState.end){teamRunState.status='done';publishTeamRun();return;}
+ if(roomRole==='host'){applyTeamRunAction(localDeviceId());}
+ else{teamRunNonce=teamRunState.session+'-'+Date.now()+'-'+Math.floor(Math.random()*99999);sharedGame=JSON.stringify({type:'runRequest',session:teamRunState.session,nonce:teamRunNonce});document.getElementById('miniGameInfo').textContent='Запрос отправлен ведущему…';}
+}
+function applyTeamRunAction(playerId){
+ if(roomRole!=='host'||!teamRunState||teamRunState.status!=='play'||Date.now()>=teamRunState.end)return;
+ if(!teamRunState.players.some(p=>p.id===playerId)||teamRunState.bank<25)return;
+ const win=Math.random()<.62;
+ if(win){teamRunState.bank+=50;teamRunState.progress++;}else{teamRunState.bank=Math.max(0,teamRunState.bank-25);}
+ if(teamRunState.progress>=12||teamRunState.bank<25||Date.now()>=teamRunState.end)teamRunState.status='done';
+ publishTeamRun();
+}
+function receiveTeamRun(packet){
+ let state;try{state=JSON.parse(packet)}catch(e){return;}
+ if(state.type==='lfrun'&&state.session&&Array.isArray(state.players)){
+  if(!teamRunState||state.session!==teamRunState.session||Number(state.v)>Number(teamRunState.v||0)){
+   teamRunState=state;
+   if(document.getElementById('miniGameModal').style.display!=='flex'||document.getElementById('miniGameTitle').textContent!=='🏆 КОМАНДНЫЙ ЗАБЕГ')arcadeShell('🏆 КОМАНДНЫЙ ЗАБЕГ','Подключение к общему забегу…');
+   teamRunRender();
+  }
+ }
+}
 function interact(){const machines=[[-7,-6.8],[-4,-6.8],[4,-6.8],[7,-6.8]];let nearest=-1,best=2.5;machines.forEach(([x,z],i)=>{const d=Math.hypot(player.x-x,player.z-z);if(d<best){best=d;nearest=i;}});if(Math.hypot(player.x,player.z+1.2)<2.5){openMarket();return;}if(nearest===0){if(lanActive&&roomRole==='host')startRoomGame();else if(lanActive)toast.textContent='Общую игру в кости запускает ведущий комнаты.';else toast.textContent='Для общей игры в кости создай Wi-Fi-комнату и пригласи друга.';}else if(nearest>=1)openCasinoCatalog();else toast.textContent='Подойди к торговому столу или к одному из четырёх автоматов.';toast.style.opacity='1';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.style.opacity='0',2200)}
 
 document.getElementById('interact').addEventListener('click',interact);
