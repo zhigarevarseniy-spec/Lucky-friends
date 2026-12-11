@@ -49,6 +49,7 @@ public class MainActivity extends Activity {
         private final String deviceId = UUID.randomUUID().toString();
         private final Map<String, Player> players = new ConcurrentHashMap<>();
         private volatile boolean running = false;
+        private volatile String activeRoom = "";
         private volatile DatagramSocket socket;
         private WifiManager.MulticastLock multicastLock;
         private final Context context;
@@ -61,7 +62,9 @@ public class MainActivity extends Activity {
 
         LanBridge(Context context) { this.context = context.getApplicationContext(); }
 
-        @JavascriptInterface public synchronized boolean startLan(String name, String color) {
+        @JavascriptInterface public synchronized boolean startLan(String name, String color, String roomCode) {
+            activeRoom = roomCode == null ? "" : roomCode.replaceAll("[^0-9]", "");
+            if (activeRoom.length() != 6) return false;
             if (running) return true;
             try {
                 WifiManager wifi = (WifiManager) context.getSystemService(Context.WIFI_SERVICE);
@@ -94,6 +97,7 @@ public class MainActivity extends Activity {
             try {
                 JSONObject data = new JSONObject();
                 data.put("app", "LuckyFriends");
+                data.put("room", activeRoom);
                 data.put("id", deviceId);
                 data.put("name", name == null ? "Игрок" : name);
                 data.put("color", color == null ? "#f2b83f" : color);
@@ -116,6 +120,7 @@ public class MainActivity extends Activity {
                     JSONObject data = new JSONObject(new String(packet.getData(), packet.getOffset(),
                         packet.getLength(), StandardCharsets.UTF_8));
                     if (!"LuckyFriends".equals(data.optString("app"))) continue;
+                    if (!activeRoom.equals(data.optString("room"))) continue;
                     String id = data.optString("id");
                     if (id.isEmpty() || id.equals(deviceId)) continue;
                     Player p = new Player();
