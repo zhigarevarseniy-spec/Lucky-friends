@@ -325,12 +325,13 @@ function receiveTeamRun(packet){
  let state;try{state=JSON.parse(packet)}catch(e){return;}
  if(state.type==='lfrun'&&state.session&&Array.isArray(state.players)){
   if(!teamRunState||state.session!==teamRunState.session||Number(state.v)>Number(teamRunState.v||0)){
-   teamRunState=state;
+   teamRunState=state;sharedGame='';teamRunNonce='';
    if(document.getElementById('miniGameModal').style.display!=='flex'||document.getElementById('miniGameTitle').textContent!=='🏆 КОМАНДНЫЙ ЗАБЕГ')arcadeShell('🏆 КОМАНДНЫЙ ЗАБЕГ','Подключение к общему забегу…');
    teamRunRender();
   }
  }
 }
+setInterval(()=>{if(lanActive&&roomRole==='host'&&teamRunState&&teamRunState.status==='play'&&Date.now()>=teamRunState.end){teamRunState.status='done';publishTeamRun();}},1000);
 function interact(){const machines=[[-7,-6.8],[-4,-6.8],[4,-6.8],[7,-6.8]];let nearest=-1,best=2.5;machines.forEach(([x,z],i)=>{const d=Math.hypot(player.x-x,player.z-z);if(d<best){best=d;nearest=i;}});if(Math.hypot(player.x,player.z+1.2)<2.5){openMarket();return;}if(nearest===0){if(lanActive&&roomRole==='host')startRoomGame();else if(lanActive)toast.textContent='Общую игру в кости запускает ведущий комнаты.';else toast.textContent='Для общей игры в кости создай Wi-Fi-комнату и пригласи друга.';}else if(nearest>=1)openCasinoCatalog();else toast.textContent='Подойди к торговому столу или к одному из четырёх автоматов.';toast.style.opacity='1';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.style.opacity='0',2200)}
 
 document.getElementById('interact').addEventListener('click',interact);
