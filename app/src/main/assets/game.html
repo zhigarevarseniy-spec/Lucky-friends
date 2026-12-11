@@ -29,8 +29,11 @@
 (function(){
 const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
 const stickArea=document.getElementById('stickArea'),stick=document.getElementById('stick'),toast=document.getElementById('toast');
-let W=0,H=0,dpr=1,yaw=0,moveX=0,moveY=0,dragging=false,lookPointer=null,lastX=0,walkPhase=0;
+let W=0,H=0,dpr=1,yaw=0,moveX=0,moveY=0,dragging=false,lookPointer=null,lastX=0,walkPhase=0,lastLanPacket=0;
 const player={x:(Math.random()*4-2),z:(4+Math.random()*2),jump:0,jumpV:0};const keys={};let playerColor='#f2b83f',playerName='Игрок',lanActive=false,remotePlayers=[];
+try{playerName=localStorage.getItem('lf_name')||'Игрок';playerColor=localStorage.getItem('lf_color')||'#f2b83f';}catch(e){}
+document.getElementById('playerName').value=playerName;
+document.querySelectorAll('.avatar-choice').forEach(b=>{b.classList.toggle('selected',b.dataset.color===playerColor)});
 const TAU=Math.PI*2;
 function resize(){dpr=Math.min(devicePixelRatio||1,1.7);W=innerWidth;H=innerHeight;canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
 addEventListener('resize',resize);resize();
@@ -148,7 +151,7 @@ function render(){
   ctx.fillStyle=f.color;ctx.fill();ctx.strokeStyle='#17233b55';ctx.lineWidth=1;ctx.stroke();
  }
  // name labels for visible demo players
- for(const n of [{x:-2.5,z:0,t:'Mia'},{x:2.8,z:-2.8,t:'Max'},{x:4.5,z:3.8,t:'Alex'},...remotePlayers.filter(r=>r.id!==window.lanId).map(r=>({x:r.x||0,z:r.z||0,t:r.name||'Игрок'})),{x:player.x,z:player.z,t:'ТЫ'}]){
+ for(const n of [{x:-2.5,z:0,t:'Mia'},{x:2.8,z:-2.8,t:'Max'},{x:4.5,z:3.8,t:'Alex'},...remotePlayers.filter(r=>r.id!==window.lanId).map(r=>({x:r.x||0,z:r.z||0,t:r.name||'Игрок'})),{x:player.x,z:player.z,t:playerName}]){
   const p=project([n.x,2.0+(n.t==='ТЫ'?player.jump:0),n.z]);if(!p)continue;
   ctx.font='bold 12px system-ui';ctx.textAlign='center';const width=ctx.measureText(n.t).width+18;
   ctx.fillStyle='#111b31d9';ctx.beginPath();ctx.roundRect(p[0]-width/2,p[1]-22,width,22,8);ctx.fill();
@@ -163,6 +166,7 @@ function update(now){
  if(keys.KeyA||keys.ArrowLeft)x-=1;if(keys.KeyD||keys.ArrowRight)x+=1;
  if(keys.KeyW||keys.ArrowUp)y-=1;if(keys.KeyS||keys.ArrowDown)y+=1;
  const len=Math.hypot(x,y);if(len>1){x/=len;y/=len}
+ for(const p of remotePlayers){if(p.tx!==undefined){p.x+=(p.tx-p.x)*Math.min(1,dt*9);p.z+=(p.tz-p.z)*Math.min(1,dt*9);}}
  const speed=4.0*dt,fx=Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=Math.sin(yaw);
  if(len>.08)walkPhase+=dt*10;
  player.x+= (rx*x+fx*(-y))*speed;player.z+=(rz*x+fz*(-y))*speed;
@@ -186,10 +190,10 @@ document.getElementById('playBtn').addEventListener('click',()=>{document.getEle
 document.getElementById('characterBtn').addEventListener('click',()=>document.getElementById('characterModal').style.display='flex');
 document.getElementById('closeCharacter').addEventListener('click',()=>document.getElementById('characterModal').style.display='none');
 document.querySelectorAll('.avatar-choice').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.avatar-choice').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');playerColor=b.dataset.color}));
-document.getElementById('saveCharacter').addEventListener('click',()=>{playerName=document.getElementById('playerName').value.trim()||'Игрок';document.getElementById('characterModal').style.display='none';toast.textContent='Персонаж сохранён: '+playerName;toast.style.opacity='1';setTimeout(()=>toast.style.opacity='0',1800)});
+document.getElementById('saveCharacter').addEventListener('click',()=>{playerName=document.getElementById('playerName').value.trim().slice(0,14)||'Игрок';try{localStorage.setItem('lf_name',playerName);localStorage.setItem('lf_color',playerColor)}catch(e){}document.getElementById('characterModal').style.display='none';toast.textContent='Персонаж сохранён: '+playerName;toast.style.opacity='1';setTimeout(()=>toast.style.opacity='0',1800)});
 window.lanId='local-'+Math.random().toString(36).slice(2);
 document.getElementById('wifiBtn').addEventListener('click',()=>{const s=document.getElementById('lanStatus');s.style.display='block';if(window.LanBridge){const ok=window.LanBridge.startLan(playerName,playerColor);s.textContent=ok?'Wi‑Fi: поиск игроков в локальной сети…':'Не удалось запустить Wi‑Fi';lanActive=!!ok;}else{s.textContent='Wi‑Fi: требуется обновить приложение';}document.getElementById('mainMenu').style.display='none';toast.textContent='Поиск друзей в той же Wi‑Fi сети…';toast.style.opacity='1';setTimeout(()=>toast.style.opacity='0',2500)});
-setInterval(()=>{if(lanActive&&window.LanBridge){window.LanBridge.sendState(playerName,playerColor,player.x,player.z,yaw);try{remotePlayers=JSON.parse(window.LanBridge.getPlayers()||'[]')}catch(e){remotePlayers=[]}document.getElementById('lanStatus').textContent='Wi‑Fi: игроков рядом — '+(remotePlayers.length||1);}},250);
+setInterval(()=>{if(lanActive&&window.LanBridge){window.LanBridge.sendState(playerName,playerColor,player.x,player.z,yaw);try{const incoming=JSON.parse(window.LanBridge.getPlayers()||'[]');for(const n of incoming){const old=remotePlayers.find(p=>p.id===n.id);if(old){old.tx=n.x;old.tz=n.z;old.name=n.name;old.color=n.color;old.yaw=n.yaw;}else{remotePlayers.push({...n,tx:n.x,tz:n.z});}}const ids=new Set(incoming.map(p=>p.id));remotePlayers=remotePlayers.filter(p=>ids.has(p.id));lastLanPacket=Date.now();const count=remotePlayers.length+1;document.getElementById('lanStatus').textContent='Wi‑Fi: '+count+' '+(count===1?'игрок':count<5?'игрока':'игроков')+' в лобби';}catch(e){document.getElementById('lanStatus').textContent='Wi‑Fi: ожидание устройств…';}}},200);
 document.getElementById('home').addEventListener('click',()=>{player.x=0;player.z=6;yaw=0;toast.textContent='Ты вернулся в центр лобби';toast.style.opacity='1';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.style.opacity='0',1800)});
 function interact(){const machines=[[-7,-6.8],[-4,-6.8],[4,-6.8],[7,-6.8]];let nearest=machines.some(([x,z])=>Math.hypot(player.x-x,player.z-z)<2.5);if(nearest){toast.textContent='Игровой автомат: скоро здесь появится мини-игра!';}else if(Math.hypot(player.x,player.z+1.2)<2.5){toast.textContent='Зона отдыха Lucky Friends';}else{toast.textContent='Подойди ближе к автомату или столу!';}toast.style.opacity='1';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.style.opacity='0',2200)}
 document.getElementById('interact').addEventListener('click',interact);
