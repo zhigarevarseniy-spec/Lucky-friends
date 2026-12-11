@@ -292,7 +292,7 @@ function teamRunRender(){
  document.getElementById('diceResult').style.display='none';
  document.getElementById('rollDice').style.display='none';
  document.getElementById('scoreBoard').style.display='block';
- document.getElementById('scoreBoard').textContent='Этаж: '+floor+'/4\nИспытания: '+teamRunState.progress+'/12\nОбщий банк: '+teamRunState.bank+' LF\nКоманда: '+(teamRunState.players||[]).map(p=>p.name).join(', ')+'\n'+(teamRunState.status==='done'?'ИТОГ: '+(teamRunState.progress>=12?'ПОБЕДА':'ВРЕМЯ ВЫШЛО'):'Каждый успешный раунд продвигает команду. Ошибка уменьшает общий банк.');
+ document.getElementById('scoreBoard').textContent=['Этаж: '+floor+'/4','Испытания: '+teamRunState.progress+'/12','Общий банк: '+teamRunState.bank+' LF','Команда: '+(teamRunState.players||[]).map(p=>p.name).join(', '),(teamRunState.status==='done'?'ИТОГ: '+(teamRunState.progress>=12?'ПОБЕДА':'ВРЕМЯ ВЫШЛО'):'Каждый успешный раунд продвигает команду. Ошибка уменьшает общий банк.')].join('\\n');
  const area=document.getElementById('arcadeArea');area.innerHTML='';
  if(teamRunState.status!=='done'){
   const b=document.createElement('button');b.className='arcade-btn';b.textContent='🎯 ПРОЙТИ ИСПЫТАНИЕ · 25 LF';b.onclick=teamRunAction;area.append(b);
